@@ -1,0 +1,99 @@
+// build.gradle.kts модуля app — главный файл сборки самого Android-приложения.
+// Здесь: версия Android SDK, зависимости (Compose из BOM), настройки Kotlin/Compose, подпись и т.д.
+
+plugins {
+    // Плагины уже объявлены в корневом build.gradle.kts с apply false — здесь включаем их для модуля app.
+    alias(libs.plugins.android.application)  // AGP: превращает модуль в Android-приложение
+    alias(libs.plugins.kotlin.android)       // поддержка Kotlin в Android-модуле
+    alias(libs.plugins.kotlin.compose)       // Compose compiler plugin (версия из BOM — не дублируем!)
+    alias(libs.plugins.kotlin.serialization) // @Serializable для JSON
+    // KSP объявлен, но не применяется: в этом проекте нет генерации кода (задача — обучение, код пишем руками).
+}
+
+android {
+    // Пространство имён (namespace) — уникальный идентификатор приложения в Android.
+    // Должен совпадать с package в AndroidManifest.xml и с путём java-пакетов.
+    namespace = "com.example.tasksmenager"
+
+    // compileSdk — версия SDK, против которой КОМПИЛИРУЕТСЯ код (доступные API).
+    // 35 = Android 15 (VanillaIceCream). Берём 35, потому что BOM 2026.09 тянет библиотеки,
+    // собранные против 35; ниже — предупреждение, выше — не нужно для учебного проекта.
+    compileSdk = 35
+
+    // Версия приложения (внутренняя, для сравнения «новее/старее» на устройстве).
+    // Меняется при каждом релизе: 1 -> 2 -> 3 ... (пользователь её не видит).
+    defaultConfig {
+        applicationId = "com.example.tasksmenager"  // уникальный ID пакета в магазине/на устройстве
+        minSdk = 24                                 // минимальная поддерживаемая версия Android (Android 7.0+)
+        targetSdk = 35                              // версия, под которую приложение «заточено» (поведение системы)
+        versionCode = 1
+        versionName = "1.0"                         // видимая пользователю версия
+    }
+
+    // Типы сборки: debug (отладка) и release (релиз).
+    buildTypes {
+        release {
+            // В релизе выключаем отладочную информацию и включаем сжатие (shrink) — для учебного проекта
+            // оставляем minifyEnabled=false, чтобы проще было читать стек-трейсы при ошибках.
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        debug {
+            // Debug-сборка: отладочные символы включены, подпись — отладочный ключ (по умолчанию).
+            applicationIdSuffix = ".debug"  // чтобы debug и release ставились рядом (удобно для обучения)
+        }
+    }
+
+    // Compose: говорим AGP, что в модуле используется Jetpack Compose (включает compose-compiler).
+    buildFeatures {
+        compose = true
+    }
+
+    // Compose compiler: версия НЕ задаётся руками — её даёт BOM (compose-bom в libs.versions.toml).
+    // Это ключевое правило современной Compose-разработки: «версионируй BOM, а не compiler».
+    composeOptions {
+        // Пусто намеренно: kotlinCompilerExtensionVersion не ставим — версию диктует BOM.
+    }
+
+    // Kotlin: включаем поддержку Compose и JVM target.
+    kotlinOptions {
+        jvmTarget = "17"  // Android 14+ требует минимум JVM 17 байткода; совместимо с minSdk 24.
+        // В Kotlin 2.0 плагин compose сам выставляет compiler version через BOM — дублировать не нужно.
+    }
+
+    // Источник тестового кода (не используется в учебном проекте, но структура правильная).
+    sourceSets["main"].java.srcDirs("src/main/java")
+}
+
+// Зависимости модуля app. ВНИМАНИЕ: у Compose-библиотек НЕТ версий — их раздаёт BOM.
+dependencies {
+    // ---- Ядерные библиотеки AndroidX ----
+    implementation(libs.androidx.core)            // KTX-расширения ядра (Context, Bundle и т.д.)
+    implementation(libs.androidx.lifecycle)       // Lifecycle (ViewModel/LiveData)-расширения для Compose
+    implementation(libs.androidx.activity)        // Activity, которая умеет Compose (ComponentActivity.setContent)
+
+    // ---- Compose: ВСЕ версии приходят из BOM (libs.versions.toml -> composeBom) ----
+    // Подключаем сам BOM: одну строку, которая фиксирует версии всех compose-* ниже.
+    implementation(platform(libs.compose.bom))
+    // Материал 3 — современный набор виджетов (Button, Card, Scaffold, TopAppBar и т.д.).
+    implementation(libs.compose.material3)
+    // UI-ядро Compose: измерение, отрисовка, модификаторы (Modifier, Box, Column, Row).
+    implementation(libs.compose.ui)
+    // Инструменты предпросмотра в Android Studio (@Preview).
+    implementation(libs.compose.ui.tooling.preview)
+    // Foundation: базовые layout-примитивы (Modifier, scrollable и т.д.) — нужна для LazyColumn.
+    implementation(libs.compose.foundation)
+    // Runtime: @Composable, remember, mutableStateOf — сердце Compose.
+    implementation(libs.compose.runtime)
+    // Иконки Material (используем для кнопки «Выход» и иконок в списке).
+    implementation(libs.compose.material.icons.core)
+
+    // ---- Kotlinx Serialization JSON: превращает объекты Task в JSON-строку и обратно ----
+    implementation(libs.kotlinx.serialization.json)
+
+    // ---- Отладка: показывает размеры/семантику компонуемых элементов при отладке ----
+    debugImplementation(libs.compose.ui.tooling)
+}
+
+// KSP: если бы мы использовали генерацию кода (например, room), здесь был бы ksp(libs.что-то).
+// В учебном проекте код пишем вручную — KSP не подключаем, но версия задекларирована в TOML и объяснена в Комментарии.md.

@@ -1,0 +1,61 @@
+name: Build APK (TasksMenager)
+
+# GitHub Action: собирает .apk при каждом push в любую ветку.
+# Что делает, по шагам:
+# 1) checkout кода;
+# 2) ставит JDK 17 (Temurin) — минимальная версия для AGP 8.7 / Kotlin 2.0;
+# 3) ставит Android SDK (command-line tools) БЕЗ Android Studio — только cmdline-tools + platform 35;
+# 4) запускает ./gradlew assembleDebug assembleRelease — на выходе два APK;
+# 5) публикует APK как артефакты (скачиваются со страницы Actions) — так задание «собрать .apk с помощью
+#    GitHub Action» выполняется: APK появляется в облаке по нажатию кнопки, без ручных действий.
+
+on:
+  push:
+    branches: ["**"]   # любая ветка (не только main)
+  workflow_dispatch:   # + ручной запуск из вкладки Actions (кнопка «Run workflow»)
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1) Скачать код репозитория в раннер.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2) JDK 17 (потребность AGP 8.7 и Kotlin 2.0). distribution: temurin — сборка от Eclipse.
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # 3) Android SDK (cmdline-tools). androidSdkComponents — официальный способ setup-java/Setup-AndroidSDK.
+      #    Нужны: platforms;android-35 (compileSdk), build-tools (для aapt2/apksigner) и platform-tools (adb).
+      #    Версию build-tools не фиксируем жёстко — возьмёт последнюю из cmdline-tools (это нормально).
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35            # platform android-35 (compileSdk из app/build.gradle.kts)
+          build-tools: 35.0.0      # конкретная версия build-tools (совпадает с compileSdk 35)
+          ndk: 'false'             # NDK не нужен (чистое Compose-приложение без нативного кода)
+
+      # 4) Собрать debug и release APK. assembleRelease даёт app-release-unsigned.apk (не подписан).
+      #    --no-daemon: в CI демон не нужен (экономит память/время). В gradle-wrapper.properties — 8.10.2.
+      - name: Build APK (assembleDebug + assembleRelease)
+        run: ./gradlew assembleDebug assembleRelease --no-daemon --console=plain
+        # Гарантированно неинтерактивно (не ждёт ввода) — безопасно для CI.
+        env:
+          # Отключаем предупреждение о daemon в CI (чистый вывод).
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
+      # 5) Опубликовать собранные APK как артефакты (хранятся 90 дней, скачиваются кнопкой).
+      #    Пути — стандартные для AGP: app/build/outputs/apk/{debug,release}/*.apk
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks-${{ github.sha }}   # уникальное имя артефакта по хешу коммита
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+          retention-days: 90

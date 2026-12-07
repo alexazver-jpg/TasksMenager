@@ -1,0 +1,69 @@
+[versions]
+# Версия AGP (Android Gradle Plugin) — плагин, который учит Gradle собирать Android-приложения.
+# 8.7.3 — стабильная версия из линейки 8.7, хорошо работает с Gradle 8.9 и современными библиотеками.
+agp = "8.7.3"
+
+# Версия Kotlin. 2.0.21 — стабильный релиз ветки 2.0 (Compose-совместимый, с новым компилятором K2).
+kotlin = "2.0.21"
+
+# Версия compose-compiler — плагин, который превращает @Composable-функции в обычный байткод.
+# Правило AGP 8.7: версия compose-compiler НЕ указывается вручную — она приходит из BOM (см. ниже).
+# Поэтому здесь её нет: AGP сам подставит версию, совместимую с Compose BOM 2026.09.00.
+
+# Compose BOM (Bill of Materials) — «прайс-лист» версий всех Compose-библиотек.
+# Указываем ОДИН раз версию BOM — и все compose-* артефакты получают согласованные версии.
+# 2026.09.00 — запрошенная в задании версия BOM: она тянет Compose 1.9.x и совместимый compose-compiler.
+composeBom = "2026.09.00"
+
+# Версия KSP (Kotlin Symbol Processing) — генератор кода (здесь не используется напрямую,
+# но прописана как «потолок» совместимости: KSP должен быть не новее Kotlin).
+# KSP 2.0.21-1.0.xx привязан к Kotlin 2.0.21 — та же минорная версия, что и у Kotlin выше.
+# Обычно KSP ставят ровно в версию Kotlin + суффикс "-1.0.xx". Держим в отдельном ключе для ясности.
+ksp = "2.0.21-1.0.27"
+
+# Версия Gradle (для wrapper). AGP 8.7.x официально поддерживает Gradle 8.9–8.10.x.
+# 8.10.2 — последняя стабильная в этой полосе, без сюрпризов с десериализацией.
+gradle = "8.10.2"
+
+# Версия Kotlinx Serialization — нужна для JSON-сохранения задач.
+# 1.7.x — стабильная ветка, совместима с Kotlin 2.0.
+serialization = "1.7.3"
+
+[libraries]
+# ---- Android Gradle Plugin (ставится в build.gradle.kts корневого проекта) ----
+agp = { group = "com.android.application", name = "com.android.application.gradle.plugin", version.ref = "agp" }
+
+# ---- Kotlin Gradle plugin (корневой build.gradle.kts) ----
+kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "org.jetbrains.kotlin.gradle.gradle.plugin", version.ref = "kotlin" }
+# compose-compiler plugin (apply в build.gradle.kts модуля app) — версия из BOM
+kotlin-compose-compiler-plugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-plugin", version.ref = "kotlin" }
+
+# ---- Compose BOM: одна строка управляет версиями ВСЕХ Compose-библиотек ниже ----
+compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+
+# Библиотеки Compose (версии берутся из BOM — поэтому у них нет version/ref)
+compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+compose-ui = { group = "androidx.compose.ui", name = "ui" }
+compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
+compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
+compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
+
+# ---- AndroidX (ядро приложения) ----
+androidx-core = { group = "androidx.core", name = "core-ktx", version = "1.13.1" }
+androidx-lifecycle = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version = "2.8.6" }
+androidx-activity = { group = "androidx.activity", name = "activity-compose", version = "1.9.2" }
+
+# ---- Kotlinx Serialization JSON (сохранение задач в файл) ----
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
+
+# ---- KSP (зарезервирован; в этом проекте код не генерируется, но версия задекларирована) ----
+ksp = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+
+[plugins]
+# Плагины Gradle, применяемые в корневом build.gradle.kts
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp-plugin = { id = "com.google.devtools.ksp", version.ref = "ksp" }

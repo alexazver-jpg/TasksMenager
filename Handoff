@@ -1,0 +1,53 @@
+# Handoff — передача проекта (что это, где что лежит, как собрать)
+
+## Что это за проект
+Учебное Android-приложение «Менеджер задач» на Kotlin + Jetpack Compose (BOM 2026.09.00).
+- Список задач (прокручиваемый), добавление строки, удаление строки.
+- Клик по строке — форма с описанием задачи и кнопками «Ок», «Задача выполнена», «Отмена выполнения».
+- Все данные сохраняются в JSON (`tasks.json` во внутреннем хранилище) при каждом изменении и
+  восстанавливаются при запуске.
+- Кнопка «Выход» (в верхней панели) закрывает приложение.
+
+## Репозиторий
+- https://github.com/alexazver-jpg/TasksMenager (public, ветка main)
+- Токен доступа: файл `.github-token` (НЕ коммитить — он уже в .gitignore).
+
+## Где что лежит
+```
+app/src/main/java/com/example/tasksmenager/
+  MainActivity.kt        — точка входа (Activity), кнопка «Выход» = finish()
+  ui/
+    TasksMenagerApp.kt   — корень Compose-дерева
+    Task.kt              — модель Task + saveTasksToJson / loadTasksFromJson (JSON)
+    TaskListScreen.kt    — список задач, добавление, удаление, кнопка «Выход»
+    TaskDetailScreen.kt  — форма задачи (Ок / Задача выполнена / Отмена выполнения)
+app/build.gradle.kts     — AGP 8.7.3, Compose BOM, сериализация (версии из TOML)
+gradle/libs.versions.toml — ВСЕ версии (единственный источник правды)
+Комментарии.md           — почему именно такие версии Gradle/AGP/Compose/KSP
+Комментарии.md           — (это он) + Handoff (этот файл) + README.md
+.github/workflows/build.yml — GitHub Action: собирает app-debug.apk и app-release-unsigned.apk
+```
+
+## Как собрать локально
+```
+gradlew assembleDebug    # -> app/build/outputs/apk/debug/app-debug.apk
+```
+Нужен Android SDK (ANDROID_HOME) и JDK 17. Если SDK нет — см. README (установка командной строкой).
+
+## Как собрать в GitHub Actions
+- Каждая запушенная ветка запускает `.github/workflows/build.yml`: делает checkout, ставит JDK 17 и
+  Android SDK (cmdline-tools), запускает `./gradlew assembleDebug assembleRelease` и кладёт APK в
+  артефакты (закладка «Artifacts» внизу страницы workflow).
+- Release-сборка без подписи (`app-release-unsigned.apk`) — для установки «на посмотреть» её нужно
+  подписать (см. README, раздел «Подписать APK»).
+
+## Статус
+- Код написан и снабжён комментариями для новичка.
+- Сборка локально НЕ проверялась (в окружении нет Android SDK) — проверить первым делом после
+  получения SDK: `gradlew assembleDebug`.
+- TODO при желании: добавить Room (KSP) для сравнения с JSON; подпись release-keystore; тесты.
+
+## Что помнить
+- Версия Compose compiler из BOM — руками НЕ ставить (см. Комментарии.md, раздел 3).
+- KSP задекларирован, но не apply — в проекте нет генерации кода (это осознанно).
+- `git push` идёт с токеном в HTTPS-URL (см. .git/config, remote origin) — токен не светить в чат.

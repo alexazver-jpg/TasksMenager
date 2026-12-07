@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AndroidManifest.xml — декларация компонентов приложения для системы Android. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- application: само приложение. label — имя под иконкой (показывается в лаунчере). -->
+    <application
+        android:allowBackup="true"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.TasksMenager">
+
+        <!-- activity: единственный экран приложения (MainActivity). -->
+        <!-- launchMode="singleTask" — чтобы повторный запуск не создавал второй экземпляр стека. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+
+            <!-- intent-filter: эта activity — точка входа (то, что открывается из лаунчера). -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
