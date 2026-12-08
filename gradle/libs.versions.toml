@@ -1,4 +1,4 @@
-﻿[versions]
+[versions]
 # Версия AGP (Android Gradle Plugin) — плагин, который учит Gradle собирать Android-приложения.
 # 9.1.0 — НЕОБХОДИМ: Compose BOM 2026.09.00 поставляет библиотеки (animation-core-android 1.12.1 и др.),
 # собранные с требованием «Android Gradle plugin 9.1.0 or higher». На AGP 8.7.3 сборка падает на
