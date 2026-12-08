@@ -1,28 +1,23 @@
 name: Build APK (TasksMenager)
 
 # GitHub Action: собирает .apk при каждом push в любую ветку и по кнопке «Run workflow».
-# Важно про сам подход:
-#  - Используем УНИВЕРСАЛЬНОЕ «наивное» решение android-actions/setup-android (v3), а НЕ действие,
-#    завязанное на готовые образы. Причина: в новых образах runner'а пакет 'tools' (старый cmdline-tools)
-#    отсутствует, и setup-android v3 по умолчанию пытается его поставить -> "Failed to find package 'tools'".
-#  - Поэтому НЕ передаём параметры 'tools' и 'cmdline-tools' вообще: действие ставит ТОЛЬКО то, что мы
-#    просим (platform 35 + build-tools + platform-tools), и само принимает лицензии.
-#  - Если действие всё же что-то доустанавливает лишнее — см. переменную ANDROID_SDK_LICENSE (ниже).
+# Почему так устроено (важно для понимания, почему именно этот workflow):
+#  - НЕЛЬЗЯ использовать параметры 'tools'/'api-level'/'build-tools'/'platform-tools' у действия
+#    android-actions/setup-android: в новых образах раннера пакет 'tools' (старые cmdline-tools)
+#    отсутствует -> "Failed to find package 'tools'". Версии SDK мы ставим не этим действием, а сами:
+#    явно вызываем sdkmanager (он уже есть в образе: cmdline-tools/20.0) и ставим нужные пакеты.
+#  - Ставим ровно то, что нужно AGP 8.7 при compileSdk 35: platform-tools, platforms;android-35,
+#    build-tools;35.0.0. Без NDK (чистое Compose-приложение, нативного кода нет).
+#  - Лицензии принимаем сами (yes | sdkmanager --licenses), чтобы MIPS/Preview EULA не блокировали.
 
 on:
   push:
-    branches: ["**"]   # любая ветка (не только main)
+    branches: ["**"]   # любая ветка
   workflow_dispatch:   # + ручной запуск из вкладки Actions
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-
-    # Принять лицензии Android SDK ДО шага установки SDK: sdkmanager --licenses требует «y» на все EULA.
-    # Это снимает падение на шаге «Set up Android SDK» (MIPS/Preview license не принимается автоматически).
-    env:
-      ANDROID_SDK_LICENSE: "true"
-      ANDROID_SDK_PREVIEW_LICENSE: "true"
 
     steps:
       # 1) Скачать код репозитория в раннер.
@@ -36,34 +31,29 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # 3) Ставим Android SDK (command-line tools) с помощью официального действия android-actions/setup-android.
-      #    Он сам принимает лицензии и ставит: platform android-35 (compileSdk), build-tools и platform-tools.
-      #    ВАЖНО: не передаём параметр 'tools'/'cmdline-tools' (пакет 'tools' устарел и отсутствует в новых
-      #    cmdline-tools — именно из-за него падала первая сборка: "Failed to find package 'tools'").
-      #    Ставим только то, что нужно проекту: platform 35 и build-tools 35.0.0.
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 35            # platform android-35 (compileSdk из app/build.gradle.kts)
-          build-tools: 35.0.0      # версия build-tools (совпадает с compileSdk 35)
-          platform-tools: true     # adb и пр. (нужны AGP при сборке/подписи)
-          ndk: 'false'             # NDK не нужен (чистое Compose-приложение без нативного кода)
+      # 3) Установить Android SDK (cmdline-tools уже есть в образе runner'а, version 20.0).
+      #    Лицензии: 'yes' отвечает на все EULA (включая Preview/MIPS, который иначе блокирует).
+      #    Пакеты: platform android-35 (compileSdk), build-tools 35.0.0, platform-tools.
+      - name: Set up Android SDK (platform 35, build-tools 35.0.0)
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        # sdkmanager сам пишет прогресс в stdout; на CI это нормально и без --verbose.
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
       # 4) Собрать debug и release APK. assembleRelease даёт app-release-unsigned.apk (не подписан).
       #    --no-daemon: в CI демон не нужен (экономит память/время). В gradle-wrapper.properties — 8.10.2.
       - name: Build APK (assembleDebug + assembleRelease)
         run: ./gradlew assembleDebug assembleRelease --no-daemon --console=plain
-        # Гарантированно неинтерактивно (не ждёт ввода) — безопасно для CI.
         env:
-          # Отключаем предупреждение о daemon в CI (чистый вывод).
           GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
       # 5) Опубликовать собранные APK как артефакты (хранятся 90 дней, скачиваются кнопкой).
-      #    Пути — стандартные для AGP: app/build/outputs/apk/{debug,release}/*.apk
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: apks-${{ github.sha }}   # уникальное имя артефакта по хешу коммита
+          name: apks-${{ github.sha }}
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
