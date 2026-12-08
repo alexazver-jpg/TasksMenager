@@ -1,13 +1,23 @@
 // build.gradle.kts модуля app — главный файл сборки самого Android-приложения.
 // Здесь: версия Android SDK, зависимости (Compose из BOM), настройки Kotlin/Compose, подпись и т.д.
+//
+// ВАЖНО ПРО ПЛАГИНЫ (урок из падения сборки 25 «Cannot add extension with name 'kotlin'...»):
+//  - В Gradle 9.x плагин `org.jetbrains.kotlin.android` регистрирует расширение 'kotlin' в проекте.
+//    Если тот же плагин объявлен ДВАЖДЫ (например, apply false в корневом build.gradle.kts И тут же
+//    version явно в блоке plugins модуля), Gradle падает с «Cannot add extension with name 'kotlin',
+//    as there is an extension already registered». Поэтому: версия НЕ пишется руками в этом блоке —
+//    она приходит из libs.versions.toml (alias(libs.plugins.kotlin.android)), а apply false в корне
+//    не создаёт расширение (только объявляет версию); расширение создаёт ровно этот apply в модуле.
+//  - Аналогично не дублируем compose (версия из BOM) и serialization.
 
 plugins {
     // Плагины уже объявлены в корневом build.gradle.kts с apply false — здесь включаем их для модуля app.
+    // ВАЖНО: НЕ пишем `version = "..."` рядом с alias(...) — версия уже в TOML, руками = дубль расширения.
     alias(libs.plugins.android.application)  // AGP: превращает модуль в Android-приложение
-    alias(libs.plugins.kotlin.android)       // поддержка Kotlin в Android-модуле
+    alias(libs.plugins.kotlin.android)       // поддержка Kotlin в Android-модуле (версия из TOML)
     alias(libs.plugins.kotlin.compose)       // Compose compiler plugin (версия из BOM — не дублируем!)
     alias(libs.plugins.kotlin.serialization) // @Serializable для JSON
-    // KSP объявлен, но не применяется: в этом проекте нет генерации кода (задача — обучение, код пишем руками).
+    // KSP объявлен в TOML, но не применяется: в этом проекте нет генерации кода (задача — обучение).
 }
 
 android {
