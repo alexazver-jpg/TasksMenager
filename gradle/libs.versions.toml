@@ -1,4 +1,4 @@
-[versions]
+﻿[versions]
 # Версия AGP (Android Gradle Plugin) — плагин, который учит Gradle собирать Android-приложения.
 # 9.1.0 — НЕОБХОДИМ: Compose BOM 2026.09.00 поставляет библиотеки (animation-core-android 1.12.1 и др.),
 # собранные с требованием «Android Gradle plugin 9.1.0 or higher». На AGP 8.7.3 сборка падает на
@@ -40,7 +40,6 @@ serialization = "1.7.3"
 agp = { group = "com.android.application", name = "com.android.application.gradle.plugin", version.ref = "agp" }
 
 # ---- Kotlin Gradle plugin (корневой build.gradle.kts) ----
-kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "org.jetbrains.kotlin.gradle.gradle.plugin", version.ref = "kotlin" }
 # compose-compiler plugin (apply в build.gradle.kts модуля app) — версия из BOM
 kotlin-compose-compiler-plugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-plugin", version.ref = "kotlin" }
 
