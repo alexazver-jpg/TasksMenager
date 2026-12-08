@@ -16,6 +16,6 @@ import androidx.compose.ui.Modifier
 @Composable
 fun TasksMenagerApp(modifier: Modifier = Modifier) {
     // В учебном приложении один экран-список, который при нажатии на строку открывает форму.
-    // Вся логика (состояние, сохранение в JSON) живёт здесь — в одном месте, чтобы было легко читать.
+    // Вся логика (состояние, сохранение в JSON) живёт в TaskListScreen — в одном месте, чтобы было легко читать.
     TaskListScreen(modifier = modifier)
 }

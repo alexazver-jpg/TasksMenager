@@ -12,9 +12,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExitToApp
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,7 +23,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.tasksmenager.MainActivity
+import java.io.File
 
 /**
  * Экран СПИСКА задач — главный экран приложения (открывается при запуске).
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
  * При ЛЮБОМ изменении списка (добавили/удалили/переключили done) сразу вызываем saveTasksToJson(dir) —
  * поэтому данные «сохраняются при выходе» (и вообще при любом закрытии, даже аварийном).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskListScreen(modifier: Modifier = Modifier) {
     // --- Состояние экрана (Compose: remember + mutableStateOf = «перерисуй при изменении») ---
@@ -56,18 +58,15 @@ fun TaskListScreen(modifier: Modifier = Modifier) {
     var selectedTask by remember { mutableStateOf<Task?>(null) }
 
     // Каталог файлов приложения (внутреннее хранилище). LocalContext — «контекст» текущего Compose-дерева.
-    // ВАЖНО: НЕ используем LocalContext для сохранения в цикле — только здесь, один раз при первом показе.
+    // ВАЖНО: используем один раз здесь, чтобы получить filesDir; НЕ вызываем сохранение в цикле.
     val context = LocalContext.current
     val filesDir = context.filesDir
 
     // --- Загрузка при первом запуске (эффект «один раз при создании экрана») ---
-    // LaunchedEffect(Unit) — «запусти один раз при первом показе». Unit — ключ, который никогда не меняется.
-    // Для учебного проекта делаем проще: загружаем прямо в remember-блоке через if (первый раз).
+    // Первый показ экрана: если список пуст и форма закрыта — восстанавливаем сохранённые задачи.
+    // filesDir — это уже File (каталог внутреннего хранилища), loadTasksFromJson ждёт именно File.
     // (Продвинутый вариант — LaunchedEffect, но здесь логика прозрачнее без него.)
-    // Загружаем данные из JSON-файла во внутреннее хранилище при старте.
     if (tasks.isEmpty() && selectedTask == null) {
-        // Первый показ экрана: восстанавливаем сохранённые задачи (если файла нет — вернётся пустой список).
-        // filesDir — это уже File (каталог внутреннего хранилища), loadTasksFromJson ждёт именно File.
         tasks = loadTasksFromJson(filesDir)
     }
 
@@ -81,7 +80,7 @@ fun TaskListScreen(modifier: Modifier = Modifier) {
                     // Кнопка «Выход» в верхнем баре: вызывает finish() у MainActivity -> приложение закрывается.
                     IconButton(onClick = {
                         // finish() закрывает Activity (и всё приложение, т.к. Activity одна).
-                        // MainActivity хранит ссылку на себя через companion (см. ниже) — просто вызываем finish.
+                        // Приводим контекст к MainActivity (мы знаем, что это она — она единственная) и зовём finish().
                         (context as? MainActivity)?.finish()
                     }) {
                         Icon(Icons.Default.ExitToApp, contentDescription = "Выход из приложения")
