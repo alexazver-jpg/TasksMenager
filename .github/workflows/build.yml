@@ -30,14 +30,17 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # 3) Android SDK (cmdline-tools). androidSdkComponents — официальный способ setup-java/Setup-AndroidSDK.
-      #    Нужны: platforms;android-35 (compileSdk), build-tools (для aapt2/apksigner) и platform-tools (adb).
-      #    Версию build-tools не фиксируем жёстко — возьмёт последнюю из cmdline-tools (это нормально).
+      # 3) Ставим Android SDK (command-line tools) с помощью официального действия android-actions/setup-android.
+      #    Он сам принимает лицензии и ставит: platform android-35 (compileSdk), build-tools и platform-tools.
+      #    ВАЖНО: не передаём параметр 'tools' (пакет 'tools' устарел и убирается в новых cmdline-tools —
+      #    именно из-за него падала первая сборка: "Failed to find package 'tools'").
+      #    Ставим только то, что нужно проекту: platform 35 и build-tools 35.0.0.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           api-level: 35            # platform android-35 (compileSdk из app/build.gradle.kts)
-          build-tools: 35.0.0      # конкретная версия build-tools (совпадает с compileSdk 35)
+          build-tools: 35.0.0      # версия build-tools (совпадает с compileSdk 35)
+          platform-tools: true     # adb и пр. (нужны AGP при сборке/подписи)
           ndk: 'false'             # NDK не нужен (чистое Compose-приложение без нативного кода)
 
       # 4) Собрать debug и release APK. assembleRelease даёт app-release-unsigned.apk (не подписан).
