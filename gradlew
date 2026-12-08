@@ -45,7 +45,10 @@ APP_NAME="Gradle"
 APP_BASE_NAME=`basename "$0"`
 
 # Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
-DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
+# ВАЖНО: без кавычек тут нельзя (sh разбил бы -Xms64m на отдельные слова и не нашёл флаг),
+# и с ЛИШНИМИ кавычками по краям тоже нельзя (на некоторых shell кавычки попадают в argv).
+# Правильная форма: ровно пара флагов в одних кавычках — sh снимет кавычки при подстановке.
+DEFAULT_JVM_OPTS="-Xmx64m -Xms64m"
 
 # Use the maximum available, or set MAX_FD != -1 to use that value.
 MAX_FD="maximum"
@@ -158,6 +161,8 @@ fi
 CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
 
 # Execute Gradle
+# Используем exec (без отдельного shell-процесса) — аргументы из $DEFAULT_JVM_OPTS раскрываются
+# напрямую в argv java; кавычки БЕЗ экранирования по краям (см. примечание выше) — то, что нужно.
 exec "$JAVACMD" $DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS \
         "-Dorg.gradle.appname=${APP_BASE_NAME}" \
         -classpath "$CLASSPATH" \
