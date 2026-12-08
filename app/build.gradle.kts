@@ -79,20 +79,13 @@ dependencies {
     implementation(libs.compose.material3)
     // UI-ядро Compose: измерение, отрисовка, модификаторы (Modifier, Box, Column, Row).
     implementation(libs.compose.ui)
-    // Инструменты предпросмотра в Android Studio (@Preview).
-    implementation(libs.compose.ui.tooling.preview)
-    // Foundation: базовые layout-примитивы (Modifier, scrollable и т.д.) — нужна для LazyColumn.
-    implementation(libs.compose.foundation)
-    // Runtime: @Composable, remember, mutableStateOf — сердце Compose.
-    implementation(libs.compose.runtime)
-    // Иконки Material (используем для кнопки «Выход» и иконок в списке).
-    implementation(libs.compose.material.icons.core)
+    // Инструменты предпросмотра в Android Studio (@Preview). Это debug-артефакт: не в релизной сборке.
+    debugImplementation(libs.compose.ui.tooling.preview)
+    // Отладка: показывает размеры/семантику компонуемых элементов (только debug-сборка).
+    debugImplementation(libs.compose.ui.tooling)
 
     // ---- Kotlinx Serialization JSON: превращает объекты Task в JSON-строку и обратно ----
     implementation(libs.kotlinx.serialization.json)
-
-    // ---- Отладка: показывает размеры/семантику компонуемых элементов при отладке ----
-    debugImplementation(libs.compose.ui.tooling)
 }
 
 // KSP: если бы мы использовали генерацию кода (например, room), здесь был бы ksp(libs.что-то).
