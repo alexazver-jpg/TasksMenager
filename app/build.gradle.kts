@@ -1,14 +1,15 @@
-// app/build.gradle.kts — сборка Android-приложения (Kotlin + Jetpack Compose + JSON-сохранение задач).
-// РАБОЧАЯ связка: AGP 9.1.0 ↔ Gradle 9.3.1 (wrapper) ↔ compileSdk 37 (BOM 2026.09 нужна платформа 37,
-// её ставит workflow: sdkmanager "platforms;android-37" "build-tools;37.0.0"; на 35 падал
-// checkDebugAarMetadata «requires libraries … compile against version 37 or later») ↔ Kotlin 2.2.21
-// (версия, которую AGP 9.1.0 несёт на buildscript-classpath — иначе «already classpath unknown version»).
-// УРОКИ сборок 24–59:
-//  - plugins{} модуля: ТОЛЬКО id() (НЕ alias(libs.plugins…) — в Gradle 9 libs недоступен в plugins{}:
-//    «Unresolved reference 'libs'», падения 39–57). Kotlin-плагин НЕ объявляем — AGP 9.1.0 несёт KGP
-//    2.2.21 сам (явная строка = дубль classpath, падения 24–49). Compose compiler plugin ОБЯЗАТЕЛЕН
-//    при compose=true (иначе «Compose Compiler Gradle plugin is required», сборка 57).
-//  - Корень и settings: только AGP, без kotlin.*; settings без plugins{}.
+// app/build.gradle.kts — сборка Android-приложения (Kotlin + Jetpack Compose + JSON).
+// РАБОЧАЯ СВЯЗКА (после 59 падений диагностики): AGP 9.1.0 ↔ Gradle 9.3.1 (wrapper) ↔ compileSdk 37
+// (BOM 2026.09 требует платформу 37; её ставит workflow sdkmanager) ↔ Kotlin 2.2.21 (версия на
+// buildscript-classpath AGP 9.1.0 — явная строка в plugins{} = «already classpath unknown version»).
+// УРОКИ:
+//  - plugins{} модуля: только id() с версиями. НЕ alias(libs.plugins…) (Gradle 9: libs недоступен в
+//    plugins{} → «Unresolved reference 'libs'»). Kotlin-плагин НЕ объявляем (AGP 9.1.0 несёт KGP сам).
+//    Compose compiler plugin ОБЯЗАТЕЛЕН при compose=true («Compose Compiler Gradle plugin is required»).
+//    Корень/settings: только AGP, без kotlin.*; settings без plugins{}.
+//  - Зависимости: ЯВНЫМИ координатами (не libs.x — исключили каталог из уравнения после того, как
+//    BOM-платформа не дотянула material3 на CI). material3 — явная версия 1.4.0 (наличие темы
+//    Theme.Material3.Light.NoActionBar в AAR подтверждено; без явной версии BOM не дал её в debug).
 
 plugins {
     id("com.android.application") version "9.1.0"
@@ -41,10 +42,12 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("androidx.activity:activity-compose:1.9.2")
 
+    // BOM задаёт версии compose-ui/foundation/runtime/icons — НЕ material3 (в BOM 2026.09 material3
+    // не управляется). Поэтому material3 — отдельной строкой с версией 1.4.0.
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
-    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.compose.ui:ui")
-    debugImplementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.ui:ui-tooling-preview",)
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.runtime:runtime")
