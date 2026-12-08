@@ -45,7 +45,7 @@ dependencies {
     // BOM задаёт версии compose-ui/foundation/runtime/icons — НЕ material3 (в BOM 2026.09 material3
     // не управляется). Поэтому material3 — отдельной строкой с версией 1.4.0.
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
-    implementation("androidx.compose.material3:material3:1.4.0")
+    implementation("androidx.compose.material3:material3-android:1.4.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview",)
     debugImplementation("androidx.compose.ui:ui-tooling")
