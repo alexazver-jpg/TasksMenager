@@ -11,19 +11,17 @@
 //  - Аналогично не дублируем compose (версия из BOM) и serialization.
 
 plugins {
-    // Версии — только из libs.versions.toml (через alias). НЕ пишем `version = "..."` руками:
-    // в Gradle 9.x рукописная версия рядом с alias создаёт дубль регистрации плагина («the plugin is
-    // already on the classpath with an unknown version» / «Cannot add extension 'kotlin'»).
-    // ВАЖНО (урок сборки 24–26): kotlin.android / kotlin.compose / serialization / ksp НЕ объявляем
-    // в корневом build.gradle.kts вообще (даже с apply false) — Gradle 9 считает их «on classpath with
-    // unknown version» и модуль app не может их потом применить с каталог-версией. Объявление версии
-    // происходит через version catalog (libs.versions.toml[plugins]), а ПРИМЕНЕНИЕ — только здесь.
-    // Единственная строка корня, которая уцелела (AGP без конфликта расширения) — перенесена ниже.
+    // Версии — только из libs.versions.toml (через alias); руками `version = "…"` НЕ пишем.
+    // ПРИЧИНА ПАДЕНИЙ 24–28 («…already on the classpath with an unknown version» / «Cannot add
+    // extension 'kotlin'»): Gradle 9 кладёт плагин в classpath НЕ из TOML-каталога, если он
+    // объявлен ГДЕ-ТО ЕЩЁ (в settings.gradle.kts или в корневом build.gradle.kts с apply false).
+    // Поэтому в settings.gradle.kts НЕТ блока plugins, а в корневом build.gradle.kts — ТОЛЬКО AGP.
+    // Здесь (и только здесь) kotlin/compose/serialization ПРИМЕНЯЮТСЯ; ksp не применяем (нет кода).
     alias(libs.plugins.android.application)  // AGP: превращает модуль в Android-приложение
     alias(libs.plugins.kotlin.android)       // поддержка Kotlin в Android-модуле (версия из TOML)
     alias(libs.plugins.kotlin.compose)       // Compose compiler plugin (версия из BOM — не дублируем!)
     alias(libs.plugins.kotlin.serialization) // @Serializable для JSON
-    // KSP объявлен в TOML, но не применяется: в этом проекте нет генерации кода (задача — обучение).
+    // KSP объявлен в TOML, но НЕ применяется: в этом проекте нет генерации кода (задача — обучение).
 }
 
 android {
