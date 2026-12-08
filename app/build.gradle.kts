@@ -1,28 +1,22 @@
-// build.gradle.kts модуля app — главный файл сборки Android-приложения.
-// Здесь: версия SDK, зависимости (Compose из BOM), настройки Kotlin/Compose и т.д.
-//
-// УРОК сборок 24–44 (Gradle 9, AGP 9.1.0, в образе ubuntu-latest платформы 35):
-//  - В `plugins {}` модуля НЕЛЬЗЯ alias(libs.plugins…): каталог `libs` недоступен на этапе plugins-блока
-//    Gradle 9 → «Unresolved reference 'libs'» (падения 39–44). Значит: только `id("…") version "…"`.
-//  - Версия kotlin-плагина ДОЛЖНА совпадать с версией, которую AGP 9.1.0 кладёт на buildscript-classpath
-//    (kotlin-stdlib 2.2.21 в логе 35) — иначе «already on classpath with unknown version» (падения 24–35).
-//    Поэтому здесь kotlin.* = 2.2.21, а не 2.0.21.
-//  - Корневой build.gradle.kts и settings.gradle.kts НЕ объявляют kotlin.* (у AGP нет расширения 'kotlin').
-
+// app/build.gradle.kts — главный файл сборки Android-приложения (Kotlin + Jetpack Compose, JSON-сохранение).
+// УРОКИ сборок 24–49 (Gradle 9.3.1 + AGP 9.1.0, образ ubuntu-latest с platforms;android-35):
+//  1) В `plugins {}` модуля НЕЛЬЗЯ `alias(libs.plugins…)` — каталог libs недоступен на этапе plugins-блока
+//     Gradle 9 → «Unresolved reference 'libs'» (падения 39–44). Здесь только `id("…") version "…"`.
+//  2) НЕ объявлять `id("org.jetbrains.kotlin.android")`/`kotlin.plugin.compose`/`serialization` в
+//     plugins{} модуля: AGP 9.1.0 сам несёт kotlin-stdlib 2.2.21 на buildscript-classpath и применяет
+//     kotlin-плагин; явная строка давала «already on classpath with an unknown version» (падения 24–49).
+//     Итог: в plugins{} модуля — только AGP. Всё, что нужно kotlin, приходит от AGP (bundle KGP).
+//  3) Корневой build.gradle.kts и settings.gradle.kts НЕ содержат kotlin.* (нет конфликтующего реестра).
+//  4) Версии: AGP 9.1.0 (требует Gradle 9.3.1), compileSdk 35, Compose BOM 2026.09.00 (задание),
+//     Kotlin 2.2.21 (совпадает с classpath AGP). KSP задекларирован в TOML, не применяется (нет кода).
 plugins {
-    id("com.android.application") version "9.1.0"       // AGP: превращает модуль в Android-приложение
-    id("org.jetbrains.kotlin.android") version "2.2.21" // Kotlin в Android-модуле (== classpath AGP)
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"  // Compose compiler plugin
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.21"  // @Serializable для JSON
-    // KSP: версия 2.2.21-1.0.27 задекларирована в TOML/Комментарии.md, но не применяется (нет генерации).
+    id("com.android.application") version "9.1.0"  // AGP: модуль = Android-приложение
 }
 
 android {
     namespace = "com.example.tasksmenager"
 
-    // compileSdk 35: платформа android-35 предустановлена в образе ubuntu-latest (ставить не нужно;
-    // это и убирало «Failed to find Platform SDK android-37»). Compose BOM 2026.09 совместим с 35/AGP 9.1.
-    compileSdk = 35
+    compileSdk = 35  // платформа android-35 предустановлена в образе ubuntu-latest
 
     defaultConfig {
         applicationId = "com.example.tasksmenager"
@@ -41,11 +35,8 @@ android {
     }
 
     buildFeatures { compose = true }
-
     composeOptions { }
-
     kotlinOptions { jvmTarget = "17" }
-
     sourceSets["main"].java.srcDirs("src/main/java")
 }
 
