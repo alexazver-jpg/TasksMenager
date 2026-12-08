@@ -3,27 +3,16 @@
 # 9.1.0 — НЕОБХОДИМ: Compose BOM 2026.09.00 поставляет библиотеки (animation-core-android 1.12.1 и др.),
 # собранные с требованием «Android Gradle plugin 9.1.0 or higher». На AGP 8.7.3 сборка падает на
 # checkDebugAarMetadata («requires libraries ... to compile against version 37 or later» + «requires
-# AGP 9.1.0 or higher»). Переход на 9.1.0 снимает ОБА условия (37 не обязателен для проекта, но
-# AAR-метаданные библиотек требуют AGP 9.1+). AGP 9.1.0 официально поддерживает Gradle 8.10+.
+# AGP 9.1.0 or higher»). Переход на 9.1.0 снимает ОБА условия. AGP 9.1.0 официально поддерживает Gradle 8.10+.
 agp = "9.1.0"
 
 # Версия Kotlin. 2.0.21 — стабильный релиз ветки 2.0 (Compose-совместимый, с новым компилятором K2).
 kotlin = "2.0.21"
 
-# Версия compose-compiler — плагин, который превращает @Composable-функции в обычный байткод.
-# Правило AGP 8.7: версия compose-compiler НЕ указывается вручную — она приходит из BOM (см. ниже).
-# Поэтому здесь её нет: AGP сам подставит версию, совместимую с Compose BOM 2026.09.00.
-
 # Compose BOM (Bill of Materials) — «прайс-лист» версий всех Compose-библиотек.
 # Указываем ОДИН раз версию BOM — и все compose-* артефакты получают согласованные версии.
 # 2026.09.00 — запрошенная в задании версия BOM: она тянет Compose 1.9.x и совместимый compose-compiler.
 composeBom = "2026.09.00"
-
-# Версия KSP (Kotlin Symbol Processing) — генератор кода (здесь не используется напрямую,
-# но прописана как «потолок» совместимости: KSP должен быть не новее Kotlin).
-# KSP 2.0.21-1.0.xx привязан к Kotlin 2.0.21 — та же минорная версия, что и у Kotlin выше.
-# Обычно KSP ставят ровно в версию Kotlin + суффикс "-1.0.xx". Держим в отдельном ключе для ясности.
-ksp = "2.0.21-1.0.27"
 
 # Версия Gradle (для wrapper). AGP 9.1.0 ТРЕБУЕТ Gradle минимум 9.3.1 (AGP 9.x валит сборку с
 # «Minimum supported Gradle version is 9.3.1. Current version is 8.10.2» — это падало на попытке 22).
@@ -36,12 +25,8 @@ gradle = "9.3.1"
 serialization = "1.7.3"
 
 [libraries]
-# ---- Android Gradle Plugin (ставится в build.gradle.kts корневого проекта) ----
+# ---- Android Gradle Plugin (объявление версии — в settings.gradle.kts plugins{ apply false }) ----
 agp = { group = "com.android.application", name = "com.android.application.gradle.plugin", version.ref = "agp" }
-
-# ---- Kotlin Gradle plugin (корневой build.gradle.kts) ----
-# compose-compiler plugin (apply в build.gradle.kts модуля app) — версия из BOM
-kotlin-compose-compiler-plugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-plugin", version.ref = "kotlin" }
 
 # ---- Compose BOM: одна строка управляет версиями ВСЕХ Compose-библиотек ниже ----
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -64,15 +49,16 @@ androidx-activity = { group = "androidx.activity", name = "activity-compose", ve
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 
 # ---- KSP (зарезервирован; в этом проекте код не генерируется, но версия задекларирована) ----
-ksp = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+ksp = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version = "2.0.21-1.0.27" }
 
 [plugins]
-# Плагины Gradle. ВАЖНО (урок падений 24–31 «…already on the classpath with an unknown version»):
-# на Gradle 9.x строка версии kotlin-плагина ЗДЕСЬ (version.ref = kotlin) + та же версия в app module =
-# «the plugin is already on the classpath with an unknown version» → падение на старте сборки.
-# Поэтому в [plugins] остаётся ТОЛЬКО AGP (он не конфликтует), а kinase/compose/serialization/ksp
-# применяются ТОЛЬКО в app/build.gradle.kts явными id("…") version "…" (это единственный источник версии).
-# Версия Kotlin для библиотек (org.jetbrains.kotlinx:*) остаётся в [versions].kotlin — не путаем.
+# ВАЖНО (урок падений 24–35 «…already on the classpath with an unknown version» при Gradle 9.x):
+# строки версий kotlin-плагинов (kotlin.android / compose / serialization / ksp) здесь НЕ живут —
+# их версия объявляется в settings.gradle.kts (блок plugins { id("…") version "…" apply false }),
+# а применяется в app/build.gradle.kts (alias(libs.plugins…) БЕЗ версии). Если та же версия указана
+# ДВУМЯ способами (TOML + id version) — Gradle 9 падает «the plugin is already on classpath with an
+# unknown version» (двойной источник). Правило «один источник версии» = settings.registry, остальное — alias.
+# Здесь остаётся ТОЛЬКО AGP (у него нет конфликтующего расширения; он не путается с kotlin).
 android-application = { id = "com.android.application", version.ref = "agp" }
-# kotlin-android / kotlin-compose / kotlin-serialization / ksp НЕ объявляем здесь намеренно
-# (см. Комментарии.md, раздел «Gradle 9 + плагины: версия только в app/build.gradle.kts»).
+# kotlin-android / kotlin-compose / kotlin-serialization НЕ объявляем в [plugins] намеренно.
+# ksp — объявлен как [libraries] (не [plugins]): не применяется, версия задекларирована для Комментарии.md.
