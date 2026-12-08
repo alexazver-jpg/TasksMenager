@@ -1,2 +1,4 @@
-# Файл существует, чтобы каталог app/src/main/res/values не был пустым для инструментов.
-# Сами строки приложения — в values/strings.xml (там app_name). Этот файл не используется.
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Плейсхолдер: каталог values не пуст; реальные строки в strings.xml. -->
+</resources>

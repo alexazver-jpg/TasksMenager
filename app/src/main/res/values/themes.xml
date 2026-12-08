@@ -1,9 +1,7 @@
-// Тема приложения. Учебный проект: простая светлая тема Material 3 без лишних цветов.
-// Цвета заданы здесь (а не в коде) — это «правильный» способ: тема отделена от логики.
-<resources>
-    <!-- Базовая тема всего приложения. parent="Theme.Material3.Light" — светлая тема Material 3 (Compose-совместимая). -->
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Светлая тема Material 3 без ActionBar (учебный проект). -->
     <style name="Theme.TasksMenager" parent="Theme.Material3.Light.NoActionBar">
-        <!-- Цвет статус-бара (системная шторка сверху). transparent — чтобы не мигал при запуске. -->
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 </resources>
