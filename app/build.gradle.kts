@@ -1,27 +1,21 @@
 // build.gradle.kts модуля app — главный файл сборки самого Android-приложения.
 // Здесь: версия Android SDK, зависимости (Compose из BOM), настройки Kotlin/Compose, подпись и т.д.
 //
-// ВАЖНО ПРО ПЛАГИНЫ (урок из падения сборки 25 «Cannot add extension with name 'kotlin'...»):
-//  - В Gradle 9.x плагин `org.jetbrains.kotlin.android` регистрирует расширение 'kotlin' в проекте.
-//    Если тот же плагин объявлен ДВАЖДЫ (например, apply false в корневом build.gradle.kts И тут же
-//    version явно в блоке plugins модуля), Gradle падает с «Cannot add extension with name 'kotlin',
-//    as there is an extension already registered». Поэтому: версия НЕ пишется руками в этом блоке —
-//    она приходит из libs.versions.toml (alias(libs.plugins.kotlin.android)), а apply false в корне
-//    не создаёт расширение (только объявляет версию); расширение создаёт ровно этот apply в модуле.
-//  - Аналогично не дублируем compose (версия из BOM) и serialization.
-
+// ВАЖНО ПРО ПЛАГИНЫ (урок падений 24–31 «…already on the classpath with an unknown version»):
+//  - Gradle 9.x + AGP 9.x: плагин org.jetbrains.kotlin.android НЕЛЬЗЯ резолвить через version catalog
+//    (alias(libs.plugins.kotlin.android)), если тот же плагин объявлен где-то ещё — Gradle сообщает
+//    «the plugin is already on the classpath with an unknown version». Причина: версию несёт TOML
+//    [plugins], а apply происходит в модуле — два источника. РАБОЧИЙ путь на AGP9: явная версия
+//    `id("…") version "…"` ТОЛЬКО в этом блоке, НИГДЕ больше (ни корень, ни settings не имеют
+//    plugins-блока с kotlin; в корне только AGP — и тот тоже явной версией, не каталогом).
 plugins {
-    // Версии — только из libs.versions.toml (через alias); руками `version = "…"` НЕ пишем.
-    // ПРИЧИНА ПАДЕНИЙ 24–28 («…already on the classpath with an unknown version» / «Cannot add
-    // extension 'kotlin'»): Gradle 9 кладёт плагин в classpath НЕ из TOML-каталога, если он
-    // объявлен ГДЕ-ТО ЕЩЁ (в settings.gradle.kts или в корневом build.gradle.kts с apply false).
-    // Поэтому в settings.gradle.kts НЕТ блока plugins, а в корневом build.gradle.kts — ТОЛЬКО AGP.
-    // Здесь (и только здесь) kotlin/compose/serialization ПРИМЕНЯЮТСЯ; ksp не применяем (нет кода).
-    alias(libs.plugins.android.application)  // AGP: превращает модуль в Android-приложение
-    alias(libs.plugins.kotlin.android)       // поддержка Kotlin в Android-модуле (версия из TOML)
-    alias(libs.plugins.kotlin.compose)       // Compose compiler plugin (версия из BOM — не дублируем!)
-    alias(libs.plugins.kotlin.serialization) // @Serializable для JSON
-    // KSP объявлен в TOML, но НЕ применяется: в этом проекте нет генерации кода (задача — обучение).
+    // Явные версии (не alias!) — единственные в проекте. Совпадают с [versions] TOML по смыслу,
+    // но НЕ через catalog (catalog-версия + apply = «classpath unknown version» в Gradle 9).
+    id("com.android.application") version "9.1.0"          // AGP: превращает модуль в Android-приложение
+    id("org.jetbrains.kotlin.android") version "2.0.21"   // поддержка Kotlin в Android-модуле
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"  // Compose compiler plugin (BOM управляет версиями библиотек, а не этим плагином)
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21"  // @Serializable для JSON
+    // KSP: версия задекларирована в TOML/Комментарии.md, но не применяется — нет генерации кода.
 }
 
 android {
