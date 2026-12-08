@@ -1,23 +1,19 @@
-// app/build.gradle.kts — сборка Android-приложения (Kotlin + Jetpack Compose, JSON-сохранение).
-//
-// Ключевой урок сборок 24–52 (Gradle 9.3.1 + AGP 9.1.0):
-//  - В `plugins {}` модуля alias(libs.plugins…) НЕ работает: каталог libs недоступен на этапе
-//    plugins-блока (падения 39–52 «Unresolved reference 'libs'») — даже когда TOML [plugins] и
-//    settings в порядке. Значит здесь ТОЛЬКО id("…") version "…" (без alias).
-//  - id("org.jetbrains.kotlin.android") НЕ объявляем: AGP 9.1.0 уже несёт KGP (kotlin-stdlib 2.2.21)
-//    на buildscript-classpath и применяет kotlin-плагин сам; явная строка даёт «already on classpath
-//    with unknown version» (падения 24–49). Итог: в plugins{} — только AGP.
-//  - Из-за отсутствия KGP-плагина в этом файле: kotlinOptions{} недоступен — убран (jvmTarget не
-//    критично для minSdk 24 учебного проекта; при желании вернуть после рабочего AGP+kotlin bundle).
-//  - sourceSets["main"].java.srcDirs — в Gradle 9 deprecated → srcDirs заменён на `directories`.
+// build.gradle.kts модуля app — главный файл сборки Android-приложения (Kotlin + Compose + JSON).
+// Рабочая конфигурация: Gradle 8.10.2 (wrapper) + AGP 8.7.3 (TOML). В Gradle 8.x каталог libs
+// доступен в plugins{} через alias — используем его (падений «Unresolved reference 'libs'» нет,
+// это была особенность Gradle 9). Kotlin-плагин объявляем ОДИН раз здесь (версия из TOML [plugins]).
 
 plugins {
-    id("com.android.application") version "9.1.0"  // единственный плагин в этом файле (версия из TOML)
+    alias(libs.plugins.android.application)  // AGP 8.7.3 — версия из libs.versions.toml [plugins]
+    alias(libs.plugins.kotlin.android)       // Kotlin 2.0.21 — тоже из TOML (единственный источник)
+    alias(libs.plugins.kotlin.compose)       // Compose compiler plugin (BOM диктует версии библиотек)
+    alias(libs.plugins.kotlin.serialization) // @Serializable для JSON
+    // KSP: версия задекларирована в TOML/Комментарии.md, но не применяется (нет генерации кода).
 }
 
 android {
     namespace = "com.example.tasksmenager"
-    compileSdk = 35
+    compileSdk = 35  // платформа android-35 предустановлена в образе ubuntu-latest (не ставим вручную)
 
     defaultConfig {
         applicationId = "com.example.tasksmenager"
@@ -33,18 +29,12 @@ android {
     }
 
     buildFeatures { compose = true }
-    // composeOptions: пусто (kotlinCompilerExtensionVersion не ставим — версии диктует BOM/компилятор).
-
-    // kotlinOptions недоступен без id("org.jetbrains.kotlin.android") — AGP применяет KGP сам.
-    // (для учебного minSdk 24 jvmTarget можно не задавать; при необходимости добавить позже.)
-
+    // composeOptions: пусто — kotlinCompilerExtensionVersion не ставим (версии диктует BOM/компилятор).
+    kotlinOptions { jvmTarget = "17" }  // Android 14+ требует минимум JVM 17; совместимо с minSdk 24.
     sourceSets["main"].java.srcDirs("src/main/java")
 }
 
 dependencies {
-    // Каталог libs ДОСТУПЕН в dependencies{} (в отличие от plugins{}) — TOML подключён в settings
-    // (dependencyResolutionManagement + version catalogs). Это работает, т.к. каталог резолвится
-    // на этапе конфигурации проекта, а не plugins-блока.
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle)
     implementation(libs.androidx.activity)

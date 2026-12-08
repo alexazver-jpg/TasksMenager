@@ -1,16 +1,11 @@
-// Корневой build-файл проекта (build.gradle.kts).
-// Gradle 9: в корневом `plugins {}` НЕЛЬЗЯ использовать `alias(libs.plugins…)` — каталог `libs`
-// недоступен в корневом buildscript (версии каталога резолвятся позже), это даёт «Unresolved reference
-// 'libs'» (падение сборки 39). Корень объявляет плагины СТАРЫМ способом — id(…) version … apply false,
-// без version catalog вообще. Это НЕ дубль версии (version catalog не используется в корне), поэтому
-// правило «один источник версии» (settings.registry для kotlin / app для apply) соблюдается.
-// ВАЖНО: здесь НЕ объявляем kotlin.* / compose / serialization / ksp — только AGP (у него нет
-// конфликтующего расширения 'kotlin'); их версии объявлены в settings.gradle.kts plugins{... apply false}.
-
+// Корневой build-файл проекта. В Gradle 8.10.2 (wrapper) каталог libs доступен через alias —
+// поэтому объявляем плагины в корне `apply false` через alias (версии — единственный источник TOML).
+// (В Gradle 9 это падало «Unresolved reference 'libs'» в корневом buildscript — поэтому откатились
+// на Gradle 8.10.2, где alias работает везде.)
 plugins {
-    // AGP: добавляет задачи assembleDebug/assembleRelease, конфигурацию android {} и т.д.
-    // Версия 9.1.0 (совместима с Gradle 9.3.1, compileSdk 35, BOM 2026.09). apply false — объявить
-    // версию для модуля app; корневой проект не Android-модуль и этот плагин тут не применяется.
-    id("com.android.application") version "9.1.0" apply false
-    // kotlin.android / compose / serialization / ksp здесь намеренно НЕТ (см. комментарий выше и в settings).
+    alias(libs.plugins.android.application) apply false   // AGP 8.7.3
+    alias(libs.plugins.kotlin.android) apply false      // Kotlin 2.0.21
+    alias(libs.plugins.kotlin.compose) apply false      // Compose compiler plugin
+    alias(libs.plugins.kotlin.serialization) apply false
+    // KSP: не применяется (нет генерации кода).
 }
