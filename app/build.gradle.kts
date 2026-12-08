@@ -1,36 +1,36 @@
 // build.gradle.kts модуля app — главный файл сборки самого Android-приложения.
 // Здесь: версия Android SDK, зависимости (Compose из BOM), настройки Kotlin/Compose, подпись и т.д.
 //
-// Правило Gradle 9 для плагинов (урок сборок 24–35). Раньше версия kotlin-плагина указывалась
-// ДВУМЯ способами сразу — каталог [plugins] (libs.versions.toml) + id("…") version в этом блоке —
-// и Gradle 9 падал «The request … could not be satisfied because the plugin is already on the classpath
-// with an unknown version» (класс пути тянется окружением/AGP без версии; дубль версии = конфликт).
-// Теперь:
-//  - Версии плагинов объявляются в settings.gradle.kts блок plugins { … apply false } (реестр).
-//  - Здесь плагины ПРИМЕНЯЮТСЯ через alias(libs.plugins…) БЕЗ явной version (версия из реестра/TOML).
-//  - В корневом build.gradle.kts — только AGP (расширения 'kotlin' не трогает).
-// НЕ пишем id("…") version "…" для kotlin.* здесь — это и был дубль.
+// ГРАДЛ 9 — ПРАВИЛО ДЛЯ ПЛАГИНОВ (урок падений 24–40):
+//  - В app/build.gradle.kts `plugins {}` НЕ может использовать `alias(libs.plugins…)`: каталог `libs`
+//    резолвится ПОЗЖЕ, чем выполняется блок plugins корневого/первого buildscript — Gradle 9 отдаёт
+//    «Unresolved reference 'libs'» (падения 39–40). Поэтому здесь ТОЛЬКО `id("…") version "…"`.
+//  - Версии пишем один раз здесь (явные id+version) — НИГДЕ больше (корень и settings не объявляют
+//    kotlin.*; в корне только AGP тем же способом). Это и есть «единственный источник версии».
+//  - Не путаем: Compose BOM управляет версиями БИБЛИОТЕК (compose-*), а НЕ compose-compiler plugin —
+//    версию компилятора-плагина (2.0.21) указываем здесь явно.
 
 plugins {
-    // Версии НЕ пишем руками: реестр — settings.gradle.kts plugins{ apply false }, версия — TOML [plugins].
-    // alias = «применить плагин с версией из реестра» (единственный источник версии, без дубля classpath).
-    alias(libs.plugins.android.application)   // AGP: превращает модуль в Android-приложение (версия 9.1.0 в реестре/TOML)
-    alias(libs.plugins.kotlin.android)        // поддержка Kotlin в Android-модуле (версия 2.0.21 из реестра)
-    alias(libs.plugins.kotlin.compose)        // Compose compiler plugin (BOM управляет версиями БИБЛИОТЕК, не этим плагином)
-    alias(libs.plugins.kotlin.serialization)  // @Serializable для JSON
-    // KSP не применяем (нет генерации кода); версия задекларирована в TOML и объяснена в Комментарии.md.
+    // AGP 9.1.0: превращает модуль в Android-приложение. Версия — один источник (здесь), не TOML-alias.
+    id("com.android.application") version "9.1.0"
+    // Kotlin в Android-модуле. Явная версия 2.0.21 (совпадает с [versions].kotlin в TOML — только для
+    // библиотек org.jetbrains.kotlinx:*; сам плагин здесь).
+    id("org.jetbrains.kotlin.android") version "2.0.21"
+    // Compose compiler plugin (обрабатывает @Composable). BOM управляет версиями библиотек, не им.
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
+    // Kotlin Serialization: @Serializable + Json для сохранения задач в JSON.
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21"
+    // KSP НЕ применяем (нет генерации кода — учебный плагин задекларирован в TOML и Комментарии.md).
 }
 
 android {
     // Пространство имён (namespace) — уникальный идентификатор приложения в Android.
-    // Должен совпадать с package в AndroidManifest.xml и с путём java-пакетов.
+    // Должно совпадать с package в AndroidManifest.xml и с путём java-пакетов.
     namespace = "com.example.tasksmenager"
 
     // compileSdk — версия SDK, против которой КОМПИЛИРУЕТСЯ код (доступные API).
-    // 35 = Android 15 (VanillaIceCream): платформа android-35 идёт в образе ubuntu-latest предустановленной,
-    // поэтому ставить её через sdkmanager не нужно (это и убирало «Failed to find Platform SDK android-37»).
-    // Compose BOM 2026.09.00 отдаёт библиотеки, которые AGP 9.1.0 с compileSdk 35 принимает (урок сборок 18–19:
-    // при 37 «requires libraries … compile against version 37 or later» требовал platform 37, которой в образе нет).
+    // 35 = Android 15 (VanillaIceCream); платформа android-35 предустановлена в образе ubuntu-latest
+    // (ставить её через sdkmanager не нужно — это и убирало «Failed to find Platform SDK android-37»).
     compileSdk = 35
 
     defaultConfig {
@@ -43,14 +43,14 @@ android {
 
     buildTypes {
         release {
-            // В релизе выключаем отладочную информацию и сжатие (shrink) — для учебного проекта
-            // оставляем minifyEnabled=false, чтобы проще было читать стек-трейсы при ошибках.
+            // Релиз: выключаем отладочную информацию/сжатие — для учебного проекта minify=false,
+            // чтобы стек-трейсы при ошибках читались проще.
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
-            // Debug-сборка: отладочные символы включены, подпись — отладочный ключ (по умолчанию).
-            applicationIdSuffix = ".debug"  // чтобы debug и release ставились рядом (удобно для обучения)
+            // Debug: отладочные символы включены, подпись — отладочный ключ (по умолчанию).
+            applicationIdSuffix = ".debug"  // debug и release ставятся рядом (удобно для обучения)
         }
     }
 
@@ -59,7 +59,7 @@ android {
     }
 
     composeOptions {
-        // Пусто намеренно: kotlinCompilerExtensionVersion не ставим — версию диктует BOM.
+        // Пусто намеренно: kotlinCompilerExtensionVersion не ставим — версии диктует BOM/компилятор.
     }
 
     kotlinOptions {
