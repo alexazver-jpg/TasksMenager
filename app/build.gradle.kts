@@ -11,8 +11,14 @@
 //  - Аналогично не дублируем compose (версия из BOM) и serialization.
 
 plugins {
-    // Плагины уже объявлены в корневом build.gradle.kts с apply false — здесь включаем их для модуля app.
-    // ВАЖНО: НЕ пишем `version = "..."` рядом с alias(...) — версия уже в TOML, руками = дубль расширения.
+    // Версии — только из libs.versions.toml (через alias). НЕ пишем `version = "..."` руками:
+    // в Gradle 9.x рукописная версия рядом с alias создаёт дубль регистрации плагина («the plugin is
+    // already on the classpath with an unknown version» / «Cannot add extension 'kotlin'»).
+    // ВАЖНО (урок сборки 24–26): kotlin.android / kotlin.compose / serialization / ksp НЕ объявляем
+    // в корневом build.gradle.kts вообще (даже с apply false) — Gradle 9 считает их «on classpath with
+    // unknown version» и модуль app не может их потом применить с каталог-версией. Объявление версии
+    // происходит через version catalog (libs.versions.toml[plugins]), а ПРИМЕНЕНИЕ — только здесь.
+    // Единственная строка корня, которая уцелела (AGP без конфликта расширения) — перенесена ниже.
     alias(libs.plugins.android.application)  // AGP: превращает модуль в Android-приложение
     alias(libs.plugins.kotlin.android)       // поддержка Kotlin в Android-модуле (версия из TOML)
     alias(libs.plugins.kotlin.compose)       // Compose compiler plugin (версия из BOM — не дублируем!)
