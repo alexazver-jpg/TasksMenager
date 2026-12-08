@@ -68,9 +68,12 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 ksp = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 
 [plugins]
-# Плагины Gradle, применяемые в корневом build.gradle.kts
+# Плагины Gradle. ВАЖНО (урок падений 24–31 «…already on the classpath with an unknown version»):
+# на Gradle 9.x строка версии kotlin-плагина ЗДЕСЬ (version.ref = kotlin) + та же версия в app module =
+# «the plugin is already on the classpath with an unknown version» → падение на старте сборки.
+# Поэтому в [plugins] остаётся ТОЛЬКО AGP (он не конфликтует), а kinase/compose/serialization/ksp
+# применяются ТОЛЬКО в app/build.gradle.kts явными id("…") version "…" (это единственный источник версии).
+# Версия Kotlin для библиотек (org.jetbrains.kotlinx:*) остаётся в [versions].kotlin — не путаем.
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
-kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-ksp-plugin = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+# kotlin-android / kotlin-compose / kotlin-serialization / ksp НЕ объявляем здесь намеренно
+# (см. Комментарии.md, раздел «Gradle 9 + плагины: версия только в app/build.gradle.kts»).
