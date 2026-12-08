@@ -20,7 +20,7 @@
 
 ##############################################################################
 ##
-##  Gradle start up script for POSIX (Linux/macOS) — этот файл вызывает CI (GitHub Actions).
+##  Gradle start up script for POSIX
 ##
 ##############################################################################
 
@@ -44,7 +44,6 @@ cd "$SAVED" >/dev/null
 APP_NAME="Gradle"
 APP_BASE_NAME=`basename "$0"`
 
-# Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
 DEFAULT_JVM_OPTS='"-Xmx64m" "-Xms64m"'
 
 # Use the maximum available, or set MAX_FD != -1 to use that value.
@@ -73,7 +72,7 @@ case "`uname`" in
   Darwin* )
     darwin=true
     ;;
-  MSYS* | MINGW* )
+  MINGW* )
     msys=true
     ;;
   NONSTOP* )
@@ -83,11 +82,9 @@ esac
 
 CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
 
-
 # Determine the Java command to use to start the JVM.
 if [ -n "$JAVA_HOME" ] ; then
     if [ -x "$JAVA_HOME/jre/sh/java" ] ; then
-        # IBM's JDK on AIX uses strange locations for the executables
         JAVACMD="$JAVA_HOME/jre/sh/java"
     else
         JAVACMD="$JAVA_HOME/bin/java"
@@ -129,7 +126,6 @@ if [ "$cygwin" = "true" -o "$msys" = "true" ] ; then
     APP_HOME=`cygpath --mixed "$APP_HOME"`
     CLASSPATH=`cygpath --mixed "$CLASSPATH"`
     JAVACMD=`cygpath --unix "$JAVACMD"`
-    # We build the pattern for arguments to be converted via cygpath
     ROOTDIRSRAW=`find -L / -maxdepth 1 -mindepth 1 -type d 2>/dev/null`
     SEP=""
     for dir in $ROOTDIRSRAW ; do
@@ -138,7 +134,6 @@ if [ "$cygwin" = "true" -o "$msys" = "true" ] ; then
         SEP="|"
     done
     OURCYGPATTERN="(^($ROOTDIRS))"
-    # Add a user-defined pattern to the cygpath args
     if [ "$GRADLE_OPTS" != "" ]; then
         OURCYGPATTERN="$OURCYGPATTERN|($GRADLE_OPTS)"
     fi
@@ -152,27 +147,6 @@ save () {
 }
 
 if [ "$cygwin" = "true" -o "$msys" = "true" ] ; then
-    APP_HOME=`cygpath -m "$APP_HOME"`
-    CLASSPATH=`cygpath -m "$CLASSPATH"`
-    JAVACMD=`cygpath -m "$JAVACMD"`
-    # We build the pattern for arguments to be converted via cygpath
-    ROOTDIRSRAW=`find -L / -maxdepth 1 -mindepth 1 -type d 2>/dev/null`
-    SEP=""
-    for dir in $ROOTDIRSRAW ; do
-        DIR=`cygpath -m "$dir"`
-        ROOTDIRS="$ROOTDIRS $DIR"
-        SEP="|"
-    done
-    OURCYGPATTERN="(^($ROOTDIRS))"
-    if [ "$GRADLE_OPTS" != "" ]; then
-        OURCYGPATTERN="$OURCYGPATTERN|($GRADLE_OPTS)"
-    fi
-    GRADLE_OPTS=`echo $GRADLE_OPTS | sed "s/$OURCYGPATTERN/-Djava.net.preferIPv4Stack=true/g"`
-    GRADLE_OPTS="$GRADLE_OPTS -Dgradle.user.home=$APP_HOME/.gradle"
-fi
-
-# Split up the arguments
-if [ "$cygwin" = "true" -o "$msys" = "true" ] ; then
     eval "set -- $*"
     save -- $*
 else
@@ -184,14 +158,6 @@ CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
 
 # Execute Gradle
 exec "$JAVACMD" $DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS \
-        "-Dorg.gradle.appname=${APP_BASE_NAME}" \
-        -classpath "$CLASSPATH" \
-        org.gradle.wrapper.GradleWrapperMain "$@" \
-        -Dorg.gradle.jvmargs="-Xmx512m -XX:MaxMetaspaceSize=384m"
-
-# If we get here, either the exec failed or we're on Windows without exec.
-# This is a fallback for environments where exec is not available.
-$JAVACMD $DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS \
         "-Dorg.gradle.appname=${APP_BASE_NAME}" \
         -classpath "$CLASSPATH" \
         org.gradle.wrapper.GradleWrapperMain "$@"
