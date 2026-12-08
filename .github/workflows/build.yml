@@ -1,22 +1,28 @@
 name: Build APK (TasksMenager)
 
-# GitHub Action: собирает .apk при каждом push в любую ветку.
-# Что делает, по шагам:
-# 1) checkout кода;
-# 2) ставит JDK 17 (Temurin) — минимальная версия для AGP 8.7 / Kotlin 2.0;
-# 3) ставит Android SDK (command-line tools) БЕЗ Android Studio — только cmdline-tools + platform 35;
-# 4) запускает ./gradlew assembleDebug assembleRelease — на выходе два APK;
-# 5) публикует APK как артефакты (скачиваются со страницы Actions) — так задание «собрать .apk с помощью
-#    GitHub Action» выполняется: APK появляется в облаке по нажатию кнопки, без ручных действий.
+# GitHub Action: собирает .apk при каждом push в любую ветку и по кнопке «Run workflow».
+# Важно про сам подход:
+#  - Используем УНИВЕРСАЛЬНОЕ «наивное» решение android-actions/setup-android (v3), а НЕ действие,
+#    завязанное на готовые образы. Причина: в новых образах runner'а пакет 'tools' (старый cmdline-tools)
+#    отсутствует, и setup-android v3 по умолчанию пытается его поставить -> "Failed to find package 'tools'".
+#  - Поэтому НЕ передаём параметры 'tools' и 'cmdline-tools' вообще: действие ставит ТОЛЬКО то, что мы
+#    просим (platform 35 + build-tools + platform-tools), и само принимает лицензии.
+#  - Если действие всё же что-то доустанавливает лишнее — см. переменную ANDROID_SDK_LICENSE (ниже).
 
 on:
   push:
     branches: ["**"]   # любая ветка (не только main)
-  workflow_dispatch:   # + ручной запуск из вкладки Actions (кнопка «Run workflow»)
+  workflow_dispatch:   # + ручной запуск из вкладки Actions
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+
+    # Принять лицензии Android SDK ДО шага установки SDK: sdkmanager --licenses требует «y» на все EULA.
+    # Это снимает падение на шаге «Set up Android SDK» (MIPS/Preview license не принимается автоматически).
+    env:
+      ANDROID_SDK_LICENSE: "true"
+      ANDROID_SDK_PREVIEW_LICENSE: "true"
 
     steps:
       # 1) Скачать код репозитория в раннер.
@@ -32,8 +38,8 @@ jobs:
 
       # 3) Ставим Android SDK (command-line tools) с помощью официального действия android-actions/setup-android.
       #    Он сам принимает лицензии и ставит: platform android-35 (compileSdk), build-tools и platform-tools.
-      #    ВАЖНО: не передаём параметр 'tools' (пакет 'tools' устарел и убирается в новых cmdline-tools —
-      #    именно из-за него падала первая сборка: "Failed to find package 'tools'").
+      #    ВАЖНО: не передаём параметр 'tools'/'cmdline-tools' (пакет 'tools' устарел и отсутствует в новых
+      #    cmdline-tools — именно из-за него падала первая сборка: "Failed to find package 'tools'").
       #    Ставим только то, что нужно проекту: platform 35 и build-tools 35.0.0.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
