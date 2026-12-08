@@ -1,4 +1,4 @@
-// Файл настройки проекта (settings.gradle.kts). Один на весь проект: репозитории плагинов,
+﻿// Файл настройки проекта (settings.gradle.kts). Один на весь проект: репозитории плагинов,
 // репозитории библиотек, имя проекта, список модулей.
 //
 // ВАЖНО (урок падений 24–34 «…already on the classpath with an unknown version» при Gradle 9.x):
@@ -18,18 +18,7 @@ pluginManagement {
         gradlePluginPortal()  // портал плагинов Gradle (KSP и пр.)
     }
 
-    // РЕЕСТР ВЕРСИЙ ПЛАГИНОВ (единственный источник помимо TOML [plugins]).
-    // apply false: объявить версию для модуля app; НЕ применять здесь (применение — в app/build.gradle.kts).
-    // Здесь — ВСЕ плагины, которые потом применяются в app (включая kotlin.*), кроме AGP (AGP объявлен и
-    // в корневом build.gradle.kts — у него нет конфликтующего расширения, поэтому можно в обоих местах).
-    plugins {
-        id("org.jetbrains.kotlin.android") version "2.0.21" apply false
-        id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
-        id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21" apply false
-        // KSP: версия 2.0.21-1.0.27 задекларирована (обучение), но НЕ применяется (нет генерации кода).
-        // Не объявляем здесь намеренно: apply false для KSP только добавил бы плагин без применения.
     }
-}
 
 dependencyResolutionManagement {
     // Где Gradle ищет библиотеки из libs.versions.toml.
