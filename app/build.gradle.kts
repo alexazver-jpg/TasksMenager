@@ -13,12 +13,12 @@ plugins {
 
 android {
     namespace = "com.example.tasksmenager"
-    compileSdk = 37  // платформа android-35 предустановлена в образе ubuntu-latest (не ставим вручную)
+    compileSdk = 35  // платформа android-35 предустановлена в образе ubuntu-latest (не ставим вручную)
 
     defaultConfig {
         applicationId = "com.example.tasksmenager"
         minSdk = 24
-        targetSdk = 37
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
     }
