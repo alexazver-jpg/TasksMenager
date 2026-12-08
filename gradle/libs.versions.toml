@@ -1,7 +1,11 @@
 [versions]
 # Версия AGP (Android Gradle Plugin) — плагин, который учит Gradle собирать Android-приложения.
-# 8.7.3 — стабильная версия из линейки 8.7, хорошо работает с Gradle 8.9 и современными библиотеками.
-agp = "8.7.3"
+# 9.1.0 — НЕОБХОДИМ: Compose BOM 2026.09.00 поставляет библиотеки (animation-core-android 1.12.1 и др.),
+# собранные с требованием «Android Gradle plugin 9.1.0 or higher». На AGP 8.7.3 сборка падает на
+# checkDebugAarMetadata («requires libraries ... to compile against version 37 or later» + «requires
+# AGP 9.1.0 or higher»). Переход на 9.1.0 снимает ОБА условия (37 не обязателен для проекта, но
+# AAR-метаданные библиотек требуют AGP 9.1+). AGP 9.1.0 официально поддерживает Gradle 8.10+.
+agp = "9.1.0"
 
 # Версия Kotlin. 2.0.21 — стабильный релиз ветки 2.0 (Compose-совместимый, с новым компилятором K2).
 kotlin = "2.0.21"
