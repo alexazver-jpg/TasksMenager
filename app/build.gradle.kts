@@ -15,11 +15,11 @@ plugins {
     id("com.android.application") version "9.1.0"
     // Kotlin в Android-модуле. Явная версия 2.0.21 (совпадает с [versions].kotlin в TOML — только для
     // библиотек org.jetbrains.kotlinx:*; сам плагин здесь).
-    id("org.jetbrains.kotlin.android") version "2.0.21"
+    id("org.jetbrains.kotlin.android") version "2.2.21"
     // Compose compiler plugin (обрабатывает @Composable). BOM управляет версиями библиотек, не им.
-    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
     // Kotlin Serialization: @Serializable + Json для сохранения задач в JSON.
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.21"
     // KSP НЕ применяем (нет генерации кода — учебный плагин задекларирован в TOML и Комментарии.md).
 }
 
