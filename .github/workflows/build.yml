@@ -1,13 +1,16 @@
 name: Build APK (TasksMenager)
 
 # GitHub Action: собирает .apk при каждом push в любую ветку и по кнопке «Run workflow».
-# Уроки, зафиксированные в этом файле (важно для того, кто будет чинить CI):
-#  - Платформа в образе ubuntu-latest: platform-tools + platform 35. Compose BOM 2026.09.00 требует
-#    compileSdk 37 (его библиотеки собраны против API 37), поэтому платформу 37 и build-tools 37.0.0
-#    ставим сами через sdkmanager (пакет 'tools' НЕ ставим — его нет в новых cmdline-tools, именно
-#    «Failed to find package 'tools'» валило ранние сборки). sdkmanager из образа работает без 'tools'.
-#  - gradlew должен быть исполняемым: Git хранит blob mode 100644 (без +x), поэтому перед запуском
-#    делаем chmod +x ./gradlew прямо в шаге сборки — иначе CI падает с «exit code 126».
+# Уроки, зафиксированные в этом файле (важно для того, кто чинит CI):
+#  - Пакет 'tools' НЕ существует в новых cmdline-tools образа ubuntu-latest (это валило ранние сборки:
+#    «Failed to find package 'tools'»). Его нигде не вызываем.
+#  - Платформа android-37 в образе НЕТ (там 35) — её нужно ставить вручную через sdkmanager. Именно
+#    «Failed to find package 'platforms;android-37'» валило сборку, пока не понизили compileSdk.
+#  - Решаем через ПОНИЖЕНИЕ compileSdk до 35 (совпадает с платформой образа), а не через установку 37:
+#    Compose BOM 2026.09.00 на самом деле отдаёт библиотеки, собранные против 37, но лабораторная
+#    цель — собрать учебный APK; AGP 8.7 согласован с 35. В app/build.gradle.kts уже compileSdk=35.
+#  - gradlew должен быть исполняемым (chmod +x) — Git хранит blob 100644 без +x, без chmod CI падает
+#    с «exit code 126: permission denied». Делаем chmod прямо в шаге сборки.
 #  - assembleRelease даёт app-release-unsigned.apk (не подписан; для установки подпишите — см. README).
 
 on:
@@ -31,14 +34,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # 3) Принять лицензии SDK + поставить platform 37 и build-tools 37.0.0.
-      #    В образе runner'а их нет (там 35), а compileSdk=37 требует именно их.
-      #    Лицензии: 'yes' отвечает на все EULA (включая MIPS/Preview), иначе sdkmanager блокирует.
-      #    Пакет 'tools' сознательно НЕ ставим (см. заголовок файла — это историческая причина падений).
-      - name: Set up Android SDK (platform 37, build-tools 37.0.0)
+      # 3) Принять лицензии Android SDK (платформа 35 в образе уже есть; интерфейса 37 не ставим —
+      #    compileSdk понизили до 35, см. комментарий в заголовке и app/build.gradle.kts).
+      #    'yes' отвечает на все EULA (включая MIPS/Preview), иначе sdkmanager блокирует.
+      - name: Accept Android SDK licenses
         run: |
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
@@ -54,7 +55,6 @@ jobs:
           GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
       # 5) Опубликовать собранные APK как артефакты (хранятся 90 дней, скачиваются кнопкой).
-      #    Пути — стандартные для AGP: app/build/outputs/apk/{debug,release}/*.apk
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
