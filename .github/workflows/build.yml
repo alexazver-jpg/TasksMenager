@@ -1,13 +1,13 @@
 name: Build APK (TasksMenager)
 
 # GitHub Action: собирает .apk при каждом push в любую ветку и по кнопке «Run workflow».
-# Ключевой урок, зафиксированный в этом файле (важно для того, кто будет чинить CI):
-#  - Мы НЕ ставим Android SDK сами через sdkmanager в шаге workflow: ubuntu-latest уже содержит
-#    Android SDK (cmdline-tools, platform-tools, и platform 35 в preinstalled), поэтому шаг
-#    «Set up Android SDK» лишь принимает лицензии (--licenses) дословно; sdkmanager для платформы
-#    уже отработал в образе. Приложение compileSdk 35 — платформа из образа подходит.
-#  - ВАЖНО про wrapper: gradlew должен быть исполняемым (chmod +x) — у Git blob mode 100644 (без +x),
-#    и без chmod CI падает с «exit code 126: permission denied». Делаем chmod прямо в шаге сборки.
+# Уроки, зафиксированные в этом файле (важно для того, кто будет чинить CI):
+#  - Платформа в образе ubuntu-latest: platform-tools + platform 35. Compose BOM 2026.09.00 требует
+#    compileSdk 37 (его библиотеки собраны против API 37), поэтому платформу 37 и build-tools 37.0.0
+#    ставим сами через sdkmanager (пакет 'tools' НЕ ставим — его нет в новых cmdline-tools, именно
+#    «Failed to find package 'tools'» валило ранние сборки). sdkmanager из образа работает без 'tools'.
+#  - gradlew должен быть исполняемым: Git хранит blob mode 100644 (без +x), поэтому перед запуском
+#    делаем chmod +x ./gradlew прямо в шаге сборки — иначе CI падает с «exit code 126».
 #  - assembleRelease даёт app-release-unsigned.apk (не подписан; для установки подпишите — см. README).
 
 on:
@@ -31,12 +31,14 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # 3) Принять лицензии Android SDK (платформа 35 в образе runner'а уже есть; ставить вручную не нужно).
-      #    'yes' отвечает на все EULA, включая MIPS/Preview, которые иначе блокируют.
-      #    SDK_ROOT у ubuntu-latest = /usr/local/lib/android/sdk (ANDROID_SDK_ROOT задан в образе).
-      - name: Accept Android SDK licenses
+      # 3) Принять лицензии SDK + поставить platform 37 и build-tools 37.0.0.
+      #    В образе runner'а их нет (там 35), а compileSdk=37 требует именно их.
+      #    Лицензии: 'yes' отвечает на все EULA (включая MIPS/Preview), иначе sdkmanager блокирует.
+      #    Пакет 'tools' сознательно НЕ ставим (см. заголовок файла — это историческая причина падений).
+      - name: Set up Android SDK (platform 37, build-tools 37.0.0)
         run: |
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
