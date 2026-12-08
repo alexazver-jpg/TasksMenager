@@ -1,14 +1,14 @@
 name: Build APK (TasksMenager)
 
 # GitHub Action: собирает .apk при каждом push в любую ветку и по кнопке «Run workflow».
-# Почему так устроено (важно для понимания, почему именно этот workflow):
-#  - НЕЛЬЗЯ использовать параметры 'tools'/'api-level'/'build-tools'/'platform-tools' у действия
-#    android-actions/setup-android: в новых образах раннера пакет 'tools' (старые cmdline-tools)
-#    отсутствует -> "Failed to find package 'tools'". Версии SDK мы ставим не этим действием, а сами:
-#    явно вызываем sdkmanager (он уже есть в образе: cmdline-tools/20.0) и ставим нужные пакеты.
-#  - Ставим ровно то, что нужно AGP 8.7 при compileSdk 35: platform-tools, platforms;android-35,
-#    build-tools;35.0.0. Без NDK (чистое Compose-приложение, нативного кода нет).
-#  - Лицензии принимаем сами (yes | sdkmanager --licenses), чтобы MIPS/Preview EULA не блокировали.
+# Ключевой урок, зафиксированный в этом файле (важно для того, кто будет чинить CI):
+#  - Мы НЕ ставим Android SDK сами через sdkmanager в шаге workflow: ubuntu-latest уже содержит
+#    Android SDK (cmdline-tools, platform-tools, и platform 35 в preinstalled), поэтому шаг
+#    «Set up Android SDK» лишь принимает лицензии (--licenses) дословно; sdkmanager для платформы
+#    уже отработал в образе. Приложение compileSdk 35 — платформа из образа подходит.
+#  - ВАЖНО про wrapper: gradlew должен быть исполняемым (chmod +x) — у Git blob mode 100644 (без +x),
+#    и без chmod CI падает с «exit code 126: permission denied». Делаем chmod прямо в шаге сборки.
+#  - assembleRelease даёт app-release-unsigned.apk (не подписан; для установки подпишите — см. README).
 
 on:
   push:
@@ -31,23 +31,19 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # 3) Установить Android SDK (cmdline-tools уже есть в образе runner'а, version 20.0).
-      #    Лицензии: 'yes' отвечает на все EULA (включая Preview/MIPS, который иначе блокирует).
-      #    Пакеты: platform android-35 (compileSdk), build-tools 35.0.0, platform-tools.
-      - name: Set up Android SDK (platform 35, build-tools 35.0.0)
+      # 3) Принять лицензии Android SDK (платформа 35 в образе runner'а уже есть; ставить вручную не нужно).
+      #    'yes' отвечает на все EULA, включая MIPS/Preview, которые иначе блокируют.
+      #    SDK_ROOT у ubuntu-latest = /usr/local/lib/android/sdk (ANDROID_SDK_ROOT задан в образе).
+      - name: Accept Android SDK licenses
         run: |
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-        # sdkmanager сам пишет прогресс в stdout; на CI это нормально и без --verbose.
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
       # 4) Собрать debug и release APK.
-      #    ВАЖНО про wrapper: файл gradlew должен быть исполняемым (chmod +x), иначе CI падает с
-      #    «exit code 126: permission denied». Git сам по себе НЕ хранит бит +x (blob=100644),
-      #    поэтому: (а) ставим +x в раннере перед запуском, (б) на Windows-хосте права снял бы chmod —
-      #    здесь делаем это прямо в workflow. assembleRelease даёт app-release-unsigned.apk (не подписан).
+      #    ВАЖНО: chmod +x ./gradlew ДО запуска (Git не хранит бит +x). Без этого — exit 126.
       #    --no-daemon: в CI демон не нужен (экономит память/время). В gradle-wrapper.properties — 8.10.2.
+      #    assembleRelease даёт app-release-unsigned.apk (не подписан).
       - name: Build APK (assembleDebug + assembleRelease)
         run: |
           chmod +x ./gradlew
@@ -56,10 +52,11 @@ jobs:
           GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
       # 5) Опубликовать собранные APK как артефакты (хранятся 90 дней, скачиваются кнопкой).
+      #    Пути — стандартные для AGP: app/build/outputs/apk/{debug,release}/*.apk
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: apks-${{ github.sha }}
+          name: apks-${{ github.sha }}   # уникальное имя артефакта по хешу коммита
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
