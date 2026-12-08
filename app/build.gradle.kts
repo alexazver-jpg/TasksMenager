@@ -1,36 +1,32 @@
-// build.gradle.kts модуля app — главный файл сборки самого Android-приложения.
+// build.gradle.kts модуля app — главный файл сборки Android-приложения.
 // Здесь: версия Android SDK, зависимости (Compose из BOM), настройки Kotlin/Compose, подпись и т.д.
 //
-// ГРАДЛ 9 — ПРАВИЛО ДЛЯ ПЛАГИНОВ (урок падений 24–40):
-//  - В app/build.gradle.kts `plugins {}` НЕ может использовать `alias(libs.plugins…)`: каталог `libs`
-//    резолвится ПОЗЖЕ, чем выполняется блок plugins корневого/первого buildscript — Gradle 9 отдаёт
-//    «Unresolved reference 'libs'» (падения 39–40). Поэтому здесь ТОЛЬКО `id("…") version "…"`.
-//  - Версии пишем один раз здесь (явные id+version) — НИГДЕ больше (корень и settings не объявляют
-//    kotlin.*; в корне только AGP тем же способом). Это и есть «единственный источник версии».
-//  - Не путаем: Compose BOM управляет версиями БИБЛИОТЕК (compose-*), а НЕ compose-compiler plugin —
-//    версию компилятора-плагина (2.0.21) указываем здесь явно.
+// ПРАВИЛО Gradle 9 для плагинов (урок сборок 24–43 «…already on the classpath with an unknown version»):
+//  - Версии плагинов объявляются ОДИН раз — в [plugins] libs.versions.toml (каталог версий).
+//  - Здесь плагины ПРИМЕНЯЮТСЯ через alias(libs.plugins…) БЕЗ явной версии: каталог — единственный
+//    источник версии, поэтому «classpath unknown version» (падал на сборках 24–43) не возникает.
+//  - Корневой build.gradle.kts и settings.gradle.kts НЕ объявляют kotlin.* (у AGP нет расширения
+//    'kotlin' — у AGP дубля нет).
+//  - Compose BOM управляет версиями БИБЛИОТЕК (compose-*), а НЕ compose-compiler plugin — его версия
+//    приходит из того же TOML (kotlin=2.2.21, согласована с classpath AGP 9.1.0).
 
 plugins {
-    // AGP 9.1.0: превращает модуль в Android-приложение. Версия — один источник (здесь), не TOML-alias.
-    id("com.android.application") version "9.1.0"
-    // Kotlin в Android-модуле. Явная версия 2.0.21 (совпадает с [versions].kotlin в TOML — только для
-    // библиотек org.jetbrains.kotlinx:*; сам плагин здесь).
-    id("org.jetbrains.kotlin.android") version "2.2.21"
-    // Compose compiler plugin (обрабатывает @Composable). BOM управляет версиями библиотек, не им.
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
-    // Kotlin Serialization: @Serializable + Json для сохранения задач в JSON.
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.21"
-    // KSP НЕ применяем (нет генерации кода — учебный плагин задекларирован в TOML и Комментарии.md).
+    // Версия — из каталога (libs.versions.toml [plugins]); alias БЕЗ version (единственный источник).
+    alias(libs.plugins.android.application)   // AGP 9.1.0: превращает модуль в Android-приложение
+    alias(libs.plugins.kotlin.android)        // Kotlin 2.2.21 (совпадает с classpath AGP — нет конфликта)
+    alias(libs.plugins.kotlin.compose)        // Compose compiler plugin
+    alias(libs.plugins.kotlin.serialization)  // @Serializable для JSON
+    // KSP не применяем (нет генерации кода; версия задекларирована в TOML и объяснена в Комментарии.md).
 }
 
 android {
     // Пространство имён (namespace) — уникальный идентификатор приложения в Android.
-    // Должно совпадать с package в AndroidManifest.xml и с путём java-пакетов.
+    // Должен совпадать с package в AndroidManifest.xml и с путём java-пакетов.
     namespace = "com.example.tasksmenager"
 
     // compileSdk — версия SDK, против которой КОМПИЛИРУЕТСЯ код (доступные API).
-    // 35 = Android 15 (VanillaIceCream); платформа android-35 предустановлена в образе ubuntu-latest
-    // (ставить её через sdkmanager не нужно — это и убирало «Failed to find Platform SDK android-37»).
+    // 35 = Android 15 (VanillaIceCream): платформа android-35 предустановлена в образе ubuntu-latest
+    // (ставить вручную не нужно — это и убирало «Failed to find Platform SDK android-37»).
     compileSdk = 35
 
     defaultConfig {
@@ -43,13 +39,10 @@ android {
 
     buildTypes {
         release {
-            // Релиз: выключаем отладочную информацию/сжатие — для учебного проекта minify=false,
-            // чтобы стек-трейсы при ошибках читались проще.
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
-            // Debug: отладочные символы включены, подпись — отладочный ключ (по умолчанию).
             applicationIdSuffix = ".debug"  // debug и release ставятся рядом (удобно для обучения)
         }
     }
@@ -67,4 +60,24 @@ android {
     }
 
     sourceSets["main"].java.srcDirs("src/main/java")
+}
+
+dependencies {
+    // ---- Ядерные библиотеки AndroidX ----
+    implementation(libs.androidx.core)            // KTX-расширения ядра (Context, Bundle и т.д.)
+    implementation(libs.androidx.lifecycle)       // Lifecycle (ViewModel/LiveData)-расширения для Compose
+    implementation(libs.androidx.activity)        // Activity, которая умеет Compose (ComponentActivity.setContent)
+
+    // ---- Compose: ВСЕ версии приходят из BOM (libs.versions.toml -> composeBom) ----
+    implementation(platform(libs.compose.bom))    // одна строка фиксирует версии всех compose-* ниже
+    implementation(libs.compose.material3)        // Material 3: Button, Card, Scaffold, TopAppBar…
+    implementation(libs.compose.ui)               // UI-ядро: измерение, отрисовка, модификаторы
+    debugImplementation(libs.compose.ui.tooling.preview)  // @Preview в Android Studio (debug-артефакт)
+    debugImplementation(libs.compose.ui.tooling)          // debug: размеры/семантика компонуемых элементов
+    implementation(libs.compose.foundation)       // Foundation: базовые layout-примитивы (для LazyColumn)
+    implementation(libs.compose.runtime)          // Runtime: @Composable, remember, mutableStateOf
+    implementation(libs.compose.material.icons.core)  // Иконки Material (кнопка «Выход», список)
+
+    // ---- Kotlinx Serialization JSON: объекты Task <-> JSON-строка (сохранение в файл) ----
+    implementation(libs.kotlinx.serialization.json)
 }
