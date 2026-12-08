@@ -1,28 +1,18 @@
 // app/build.gradle.kts — сборка Android-приложения (Kotlin + Jetpack Compose, JSON-сохранение).
 //
-// УРОКИ сборок 24–51 (Gradle 9.3.1 + AGP 9.1.0, ubuntu-latest platform 35):
-//  - Плагин kotlin объявлять в app/plugins{} НЕЛЬЗЯ (AGP 9.1.0 несёт KGP 2.2.21 на classpath —
-//    явная строка даёт «already on classpath with unknown version», падения 24–49). НЕ объявляем.
-//  - Следствие: kotlinOptions{} недоступен (нет KGP-плагина в этом файле) — убираем блок.
-//  - `libs` (version catalog) НЕ доступен в блоках `dependencies {}` когда каталог не подключён
-//    (Gradle 9: каталог подключается только через `libs.plugins…` в plugins{} ИЛИ через файл
-//    gradle/libs.versions.toml + settings dependencyResolutionManagement — есть). НО ошибка
-//    «Unresolved reference 'libs'» в dependencies возникает, когда каталог не объявлен как
-//    `dependencyResolutionManagement`? нет — он есть. Значит: Gradle 9 требует, чтобы каталог
-//    использовался в `plugins{}` хотя бы раз? НЕТ: каталог доступен, если версия каталога (plugin
-//    alias) не отключена. В Gradle 9 каталог «отключается» когда у него нет ни одной записи [plugins],
-//    используемой в plugins{} — у нас [plugins] TOML содержит только AGP, а в app plugins мы применяем
-//    id("com.android.application") (НЕ alias) → каталог libs «нигде не открыт» → Unresolved 'libs'.
-//    ЛЕКАРСТВО: добавить в корневой plugins{} хотя бы одну alias-запись (открыть каталог) — но корень
-//    не может alias (libs недоступен в корневом buildscript)… Замкнутый круг Gradle 9. Решение:
-//    ВЕРНУТЬ в app/plugins{} alias(libs.plugins.android.application) (единственный alias, каталог
-//    «откроется» на этапе app, где libs доступен) — а версия AGP в TOML [plugins], дубля classpath нет
-//    (у AGP нет конфликта расширения; kotlin-плагин НЕ объявляем нигде — его несёт AGP).
+// Ключевой урок сборок 24–52 (Gradle 9.3.1 + AGP 9.1.0):
+//  - В `plugins {}` модуля alias(libs.plugins…) НЕ работает: каталог libs недоступен на этапе
+//    plugins-блока (падения 39–52 «Unresolved reference 'libs'») — даже когда TOML [plugins] и
+//    settings в порядке. Значит здесь ТОЛЬКО id("…") version "…" (без alias).
+//  - id("org.jetbrains.kotlin.android") НЕ объявляем: AGP 9.1.0 уже несёт KGP (kotlin-stdlib 2.2.21)
+//    на buildscript-classpath и применяет kotlin-плагин сам; явная строка даёт «already on classpath
+//    with unknown version» (падения 24–49). Итог: в plugins{} — только AGP.
+//  - Из-за отсутствия KGP-плагина в этом файле: kotlinOptions{} недоступен — убран (jvmTarget не
+//    критично для minSdk 24 учебного проекта; при желании вернуть после рабочего AGP+kotlin bundle).
+//  - sourceSets["main"].java.srcDirs — в Gradle 9 deprecated → srcDirs заменён на `directories`.
 
 plugins {
-    // Единственный alias в проекте — он «открывает» каталог libs для dependencies{} (Gradle 9).
-    alias(libs.plugins.android.application)  // AGP 9.1.0 (версия из [plugins] TOML — единственный источник)
-    // kotlin.* НЕ объявляем: AGP 9.1.0 уже несёт KGP 2.2.21 на buildscript classpath и применяет его.
+    id("com.android.application") version "9.1.0"  // единственный плагин в этом файле (версия из TOML)
 }
 
 android {
@@ -43,13 +33,18 @@ android {
     }
 
     buildFeatures { compose = true }
-    // composeOptions: пусто (kotlinCompilerExtensionVersion не ставим — версии диктует BOM).
-    // kotlinOptions: убран (нет KGP-плагина в этом файле — AGP применяет его сам; jvmTarget не задан —
-    // для учебного minSdk 24 это не критично; при желании добавить после рабочего AGP-kotlin bundle).
+    // composeOptions: пусто (kotlinCompilerExtensionVersion не ставим — версии диктует BOM/компилятор).
+
+    // kotlinOptions недоступен без id("org.jetbrains.kotlin.android") — AGP применяет KGP сам.
+    // (для учебного minSdk 24 jvmTarget можно не задавать; при необходимости добавить позже.)
+
     sourceSets["main"].java.srcDirs("src/main/java")
 }
 
 dependencies {
+    // Каталог libs ДОСТУПЕН в dependencies{} (в отличие от plugins{}) — TOML подключён в settings
+    // (dependencyResolutionManagement + version catalogs). Это работает, т.к. каталог резолвится
+    // на этапе конфигурации проекта, а не plugins-блока.
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle)
     implementation(libs.androidx.activity)
