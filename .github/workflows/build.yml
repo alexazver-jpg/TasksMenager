@@ -42,10 +42,16 @@ jobs:
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
-      # 4) Собрать debug и release APK. assembleRelease даёт app-release-unsigned.apk (не подписан).
+      # 4) Собрать debug и release APK.
+      #    ВАЖНО про wrapper: файл gradlew должен быть исполняемым (chmod +x), иначе CI падает с
+      #    «exit code 126: permission denied». Git сам по себе НЕ хранит бит +x (blob=100644),
+      #    поэтому: (а) ставим +x в раннере перед запуском, (б) на Windows-хосте права снял бы chmod —
+      #    здесь делаем это прямо в workflow. assembleRelease даёт app-release-unsigned.apk (не подписан).
       #    --no-daemon: в CI демон не нужен (экономит память/время). В gradle-wrapper.properties — 8.10.2.
       - name: Build APK (assembleDebug + assembleRelease)
-        run: ./gradlew assembleDebug assembleRelease --no-daemon --console=plain
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug assembleRelease --no-daemon --console=plain
         env:
           GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
