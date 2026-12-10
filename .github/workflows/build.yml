@@ -4,9 +4,9 @@ name: Build APK (TasksMenager)
 # Уроки, зафиксированные в этом файле (важно для того, кто чинит CI):
 #  - Пакет 'tools' НЕ существует в новых cmdline-tools образа ubuntu-latest (это валило ранние сборки:
 #    «Failed to find package 'tools'»). Его нигде не вызываем.
-#  - Платформа android-37 в образе НЕТ (там 35), а app/build.gradle.kts требует compileSdk=37 —
-#    поэтому ставим platforms;android-37 вручную через sdkmanager в шаге «Install Android platform».
-#    «Failed to find package 'platforms;android-37'» валило сборку, пока этого шага не было.
+#  - Пакета 'platforms;android-37' в SDK-канале образа ubuntu-26.04 НЕТ (sdkmanager: «Failed to find
+#    package 'platforms;android-37'») — ставить его нельзя. Поэтому app/build.gradle.kts держит
+#    compileSdk=35: платформа android-35 предустановлена в образе, шаг установки не нужен.
 #  - gradlew должен быть исполняемым (chmod +x) — Git хранит blob 100644 без +x, без chmod CI падает
 #    с «exit code 126: permission denied». Делаем chmod прямо в шаге сборки.
 #  - assembleRelease даёт app-release-unsigned.apk (не подписан; для установки подпишите — см. README).
@@ -32,24 +32,8 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # 3) Установить платформу android-37 (в образе ubuntu-latest есть только android-35, а
-      #    app/build.gradle.kts требует compileSdk=37 — без этой платформы AGP падает с
-      #    «Failed to find package 'platforms;android-37'»).
-      #    ВАЖНО: вывод sdkmanager НЕ гасим в /dev/null — при падении он единственный источник
-      #    диагностики (раньше «exit code 1» без вывода было не отладить).
-      - name: Install Android platform 37
-        run: |
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -la "$ANDROID_SDK_ROOT" 2>&1 || echo "SDK root missing"
-          ls -la "$ANDROID_SDK_ROOT/cmdline-tools" 2>&1 || echo "cmdline-tools missing"
-          ls -la "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" 2>&1 || echo "latest/bin missing"
-          which sdkmanager 2>&1 || echo "sdkmanager not on PATH"
-          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" 2>&1
-        env:
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-
-      # 4) Принять лицензии Android SDK (платформа 37 только что поставлена, плюс остальное из образа).
+      # 3) Принять лицензии Android SDK (платформа android-35 в образе уже есть; ничего дополнительно
+      #    не ставим — пакета android-37 в SDK-канале образа нет вовсе, а compileSdk=35 его не требует).
       #    'yes' отвечает на все EULA (включая MIPS/Preview), иначе sdkmanager блокирует.
       - name: Accept Android SDK licenses
         run: |
@@ -57,7 +41,7 @@ jobs:
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
-      # 5) Собрать debug и release APK.
+      # 4) Собрать debug и release APK.
       #    ВАЖНО: chmod +x ./gradlew ДО запуска (Git не хранит бит +x). Без этого — exit 126.
       #    --no-daemon: в CI демон не нужен (экономит память/время). В gradle-wrapper.properties — 9.3.1.
       #    assembleRelease даёт app-release-unsigned.apk (не подписан).
@@ -68,7 +52,7 @@ jobs:
         env:
           GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
-      # 6) Опубликовать собранные APK как артефакты (хранятся 90 дней, скачиваются кнопкой).
+      # 5) Опубликовать собранные APK как артефакты (хранятся 90 дней, скачиваются кнопкой).
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
