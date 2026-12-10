@@ -26,7 +26,7 @@ app/build.gradle.kts     — сборка; ВСЕ версии явными ст
 gradle/libs.versions.toml — каталог версий: числа приведены к фактическим, но в сборке НЕ подключён
                            (Gradle 9: alias(libs.plugins…) недоступен в plugins{}); справочник/задел
 gradle/wrapper/gradle-wrapper.properties — единственная строка версии Gradle: 9.3.1 (distributionUrl)
-Комментарии.md           — почему именно такие версии Gradle/AGP/Compose/KSP
+Комментарии.md           — почему именно такие версии Gradle/AGP/Compose/KSP + раздел Release v1.0
 Handoff                  — (этот файл) + README.md
 .github/workflows/build.yml — GitHub Action: собирает app-debug.apk и app-release-unsigned.apk
 ```
@@ -48,7 +48,7 @@ Handoff                  — (этот файл) + README.md
   version 37 or later» — сборка падает (проверено прогоном 48496864338, шаг Build APK: failure).
 - Шаг «Install Android platform 37» в build.yml НЕ возвращать: пакета platforms;android-37 в
   SDK-канале образа раннера нет («Failed to find package»), а платформа android-37 физически лежит
-  в каталоге platforms образа — установка не нужна (проверено зелёным прогоном 48497731802).
+  в каталоге platforms образа — установка не нужна (проверено зелёным прогоном 48513057912).
 - Версия compose-compiler руками НЕ ставится: её приносит плагин
   org.jetbrains.kotlin.plugin.compose 2.2.21 (обязателен при buildFeatures.compose=true).
 - KSP задекларирован, но не apply — в проекте нет генерации кода (это осознанно).
@@ -71,13 +71,19 @@ gradlew assembleDebug    # -> app/build/outputs/apk/debug/app-debug.apk
 
 ## Статус
 - Код написан и снабжён комментариями для новичка.
-- Сборка проверена CI: run https://github.com/alexazver-jpg/TasksMenager/actions/runs/48497731802
-  (коммит 2c8919a, push на main) — status=completed conclusion=success, все шаги success, включая
-  «Build APK (assembleDebug + assembleRelease)» и «Upload APK artifacts».
+- Сборка проверена CI: run https://github.com/alexazver-jpg/TasksMenager/actions/runs/48513057912
+  (коммит a1d1e94, push на main) — status=completed conclusion=success, все 9 шагов success, включая
+  «Build APK (assembleDebug + assembleRelease)» и «Upload APK artifacts» (свежий GET API в этом ходе).
 - Артефакт скачан и проверен в папке проекта: `apk-out/debug/app-debug.apk` 11 646 212 байт,
-  заголовок `PK\x03\x04` (валидный ZIP), 119 записей, 5 файлов .dex; рядом
-  `app-release-unsigned.apk` 8 360 939 байт. `apk-out/` и `apks-*.zip` — НЕ коммитить (в .gitignore
-  нет — добавить при желании).
+  заголовок `PK\x03\x04` (валидный ZIP), 119 записей, 5 файлов .dex (вкл. classes.dex),
+  resources.arsc + AndroidManifest.xml присутствуют; рядом `app-release-unsigned.apk` 8 360 939 байт.
+  Источник — артефакт CI `apks-a1d1e94.zip` 19 096 560 байт (expires 2027-03-10).
+  `apk-out/` и `apks-*.zip` — НЕ коммитить (в .gitignore нет — добавить при желании).
+- Release v1.0 создан: https://github.com/alexazver-jpg/TasksMenager/releases/tag/v1.0 (id 476465010,
+  draft=False, prerelease=False). Тег `v1.0` — lightweight ref на a1d1e94 (НЕ коммит; историю не
+  трогает), на origin подтверждён `git/refs/tags/v1.0 → a1d1e94ca…`. Asset `app-debug.apk`
+  11 646 212 байт, state=uploaded, content_type=application/vnd.android.package-archive (download_url
+  пуст — норма для токена без scope на скачивание; размер/state совпадают с загруженным файлом).
 - Документация выровнена под фактические версии этим ходом (README, Комментарии.md, Handoff,
   gradle/wrapper/README.md, gradle/libs.versions.toml) — ранние README заявляли AGP 8.7.3 /
   Gradle 8.10.2 / compileSdk 35; это было неверно и ломало сборку.
@@ -88,4 +94,7 @@ gradlew assembleDebug    # -> app/build/outputs/apk/debug/app-debug.apk
 ## Что помнить
 - Версии — явными строками в app/build.gradle.kts, НЕ в TOML (каталог не подключён; в Gradle 9
   alias(libs.plugins…) в plugins{} недоступен). Числа в TOML приведены к фактическим для справки.
+- post-release: тег `v1.0` и Release — это refs/API-объекты, НЕ коммиты; артефакты APK/zip на диске
+  в коммит не попадали (leak check по a1d1e94 чист) — их в .gitignore нет, при `git add .` случайно
+  не утянут, но правило «не коммитить apk-out/ и apks-*.zip» держать.
 - `git push` идёт с токеном в HTTPS-URL (см. .git/config, remote origin) — токен не светить в чат.
