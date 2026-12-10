@@ -35,9 +35,17 @@ jobs:
       # 3) Установить платформу android-37 (в образе ubuntu-latest есть только android-35, а
       #    app/build.gradle.kts требует compileSdk=37 — без этой платформы AGP падает с
       #    «Failed to find package 'platforms;android-37'»).
+      #    ВАЖНО: вывод sdkmanager НЕ гасим в /dev/null — при падении он единственный источник
+      #    диагностики (раньше «exit code 1» без вывода было не отладить).
       - name: Install Android platform 37
         run: |
-          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null 2>&1
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$ANDROID_SDK_ROOT" 2>&1 || echo "SDK root missing"
+          ls -la "$ANDROID_SDK_ROOT/cmdline-tools" 2>&1 || echo "cmdline-tools missing"
+          ls -la "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" 2>&1 || echo "latest/bin missing"
+          which sdkmanager 2>&1 || echo "sdkmanager not on PATH"
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" 2>&1
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
