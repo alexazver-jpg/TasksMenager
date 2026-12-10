@@ -1,9 +1,12 @@
 // app/build.gradle.kts — сборка Android-приложения (Kotlin + Jetpack Compose + JSON).
-// РАБОЧАЯ СВЯЗКА (после 59 падений диагностики): AGP 9.1.0 ↔ Gradle 9.3.1 (wrapper) ↔ compileSdk 35
-// (платформа android-35 предустановлена в образе раннера ubuntu-26.04; android-37 в SDK-канале
-// образа НЕТ — «Failed to find package 'platforms;android-37'», потому compileSdk=35, не 37) ↔
-// Kotlin 2.2.21 (версия на buildscript-classpath AGP 9.1.0 — явная строка в plugins{} = «already
-// classpath unknown version»).
+// РАБОЧАЯ СВЯЗКА (после 59 падений диагностики): AGP 9.1.0 ↔ Gradle 9.3.1 (wrapper) ↔ compileSdk 37
+// (Compose BOM 2026.09 отдаёт библиотеки, требующие компиляции против android-37; в каталоге
+// platforms образа раннера ubuntu-26.04 платформа android-37 ФАКТИЧЕСКИ лежит — ls показывает
+// platforms/*, сборка на коммите b2d1e91 с compileSdk=37 прошла зелёной БЕЗ шага установки.
+// Пакет 'platforms;android-37' при этом НЕ доступен sdkmanager'у в его канале («Failed to find
+// package») — ставить его не надо и нечем; compileSdk=35 НЕ годится: BOM-зависимости валят сборку
+// «requires ... to compile against version 37 or later»). ↔ Kotlin 2.2.21 (версия на
+// buildscript-classpath AGP 9.1.0 — явная строка в plugins{} = «already classpath unknown version»).
 // УРОКИ:
 //  - plugins{} модуля: только id() с версиями. НЕ alias(libs.plugins…) (Gradle 9: libs недоступен в
 //    plugins{} → «Unresolved reference 'libs'»). Kotlin-плагин НЕ объявляем (AGP 9.1.0 несёт KGP сам).
@@ -20,12 +23,12 @@ plugins {
 
 android {
     namespace = "com.example.tasksmenager"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.example.tasksmenager"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
     }
