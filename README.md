@@ -12,8 +12,9 @@
 
 ## Требования
 - Android Studio (или командная строка: JDK 17 + Android SDK cmdline-tools).
-- Gradle 8.10.2 (wrapper — см. gradle/wrapper/gradle-wrapper.properties).
-- Версии всех библиотек — в одном файле `gradle/libs.versions.toml` (Compose BOM 2026.09.00).
+- Gradle 9.3.1 (wrapper — см. gradle/wrapper/gradle-wrapper.properties; единственное место, где версия Gradle вообще может жить: wrapper качает Gradle до чтения любого каталога версий).
+- Связка, проверенная зелёным CI (run 48497731802, коммит 2c8919a): AGP 9.1.0 ↔ Gradle 9.3.1 ↔ compileSdk/targetSdk 37 ↔ Kotlin 2.2.21 (compose-плагин) ↔ Compose BOM 2026.09.00.
+- Версии — явными строками в `app/build.gradle.kts` (AGP 9.1.0 и compose-плагин 2.2.21 в `plugins{}`, BOM 2026.09.00 и material3 1.4.0 в зависимостях). Каталог `gradle/libs.versions.toml` задекларирован, но в сборке НЕ подключён: в Gradle 9 `alias(libs.plugins…)` недоступен в `plugins{}` («Unresolved reference 'libs'»). Числа в TOML приведены к фактическим — на сборку каталог не влияет (это доказывает зелёный прогон).
 
 ## Как собрать APK
 ```
@@ -38,11 +39,11 @@ apksigner sign --ks my-release-key.keystore app-release-unsigned.apk
 - `ui/Task.kt` — модель задачи + JSON-сохранение/загрузка (Kotlinx Serialization).
 - `ui/TaskListScreen.kt` — список, добавление, удаление.
 - `ui/TaskDetailScreen.kt` — форма задачи (три кнопки по заданию).
-- `app/build.gradle.kts` — сборка; `gradle/libs.versions.toml` — все версии.
+- `app/build.gradle.kts` — сборка (все версии явными строками: AGP 9.1.0, compose-плагин 2.2.21, compileSdk/targetSdk 37, BOM 2026.09.00, material3 1.4.0, serialization 1.7.3); `gradle/libs.versions.toml` — каталог версий (задекларирован, не подключён — см. Комментарии.md).
 - `Комментарии.md` — почему выбраны версии Gradle/AGP/Compose/KSP.
 - `Handoff` — передача проекта (где что, как собрать, статус).
 
 ## Примечания
-- Версия compose-compiler НЕ задаётся руками — её диктует Compose BOM (см. Комментарии.md).
-- KSP задекларирован в TOML, но не подключён — в проекте нет генерации кода (ручной учебный код).
+- compose-compiler НЕ задаётся руками и НЕ «диктуется BOM»: в AGP 9 его приносит плагин `org.jetbrains.kotlin.plugin.compose` 2.2.21 (обязателен при `buildFeatures.compose=true`; без него «Compose Compiler Gradle plugin is required»). Блока `composeOptions` в app/build.gradle.kts намеренно нет.
+- KSP задекларирован в `gradle/libs.versions.toml` (2.0.21-1.0.27 — согласован с Kotlin 2.0.21 из каталога, НЕ с фактическим Kotlin 2.2.21), но нигде не `apply` — генерации кода в проекте нет (ручной учебный код). При подключении Room версию KSP надо согласовать с фактическим Kotlin 2.2.21 заново.
 - Токен GitHub лежит в `.github-token` и добавлен в `.gitignore` — в репозиторий не попадёт.

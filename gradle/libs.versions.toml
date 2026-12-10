@@ -1,19 +1,20 @@
-# TOML каталог версий — единственный источник версий (правило падений 24–53).
-# Рабочая связка: AGP 8.7.3 ↔ Gradle 8.10.2 (wrapper) ↔ compileSdk 35 (платформа в образе) ↔
-# Compose BOM 2026.09.00 (запрошен заданием) ↔ Kotlin 2.0.21 (совпадает с AGP-bundle classpath? —
-# AGP 8.7.3 НЕ несёт KGP; поэтому kotlin-плагин объявлен здесь [plugins] и применяется в app alias).
-#
-# УРОК про Gradle 9 (сборки 22–53, больше НЕ используем): в Gradle 9.3.1 `alias(libs.plugins…)`
-# в plugins{} недоступен («Unresolved reference 'libs'»), а KGP на classpath AGP9 давал
-# «already on classpath with unknown version» при явной строке id. Возврат к Gradle 8.10.2 (wrapper)
-# убирает ОБЕ проблемы: каталог работает в plugins{}, AGP 8.7.3 не бандлит KGP, дубля classpath нет.
+# TOML каталог версий — задекларирован, но в сборке НЕ подключён (урок падений 24–53
+# и отдельно «Gradle 9: libs недоступен в plugins{}»). Версии живут ЯВНЫМИ строками
+# в app/build.gradle.kts (плагины и зависимости) и в gradle-wrapper.properties (Gradle).
+# Файл оставлен как «справочник» и задел под Room/KSP: числа приведены к фактическим,
+# но ни `libs.`, ни `alias(libs.plugins…)` нигде не применяются — каталог в граф сборки
+# не попадает (settings.gradle.kts не объявляет versionCatalogs). На сборку не влияет —
+# это доказывает зелёный CI-прогон (run 48497731802, коммит 2c8919a).
 
 [versions]
-agp = "8.7.3"
-kotlin = "2.0.21"
+agp = "9.1.0"
+kotlin = "2.2.21"
 composeBom = "2026.09.00"
-gradle = "8.10.2"
+gradle = "9.3.1"
 serialization = "1.7.3"
+# KSP задекларирован, но НЕ apply (в проекте нет генерации кода). Число осталось от старой
+# связки Kotlin 2.0.21 (правило «KSP-версия = Kotlin-версия + суффикс -1.0.xx»); фактический
+# Kotlin теперь 2.2.21 — при подключении Room версию KSP надо согласовать заново (2.2.x-1.0.x).
 ksp = "2.0.21-1.0.27"
 
 [libraries]

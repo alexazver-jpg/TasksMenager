@@ -21,33 +21,71 @@ app/src/main/java/com/example/tasksmenager/
     Task.kt              — модель Task + saveTasksToJson / loadTasksFromJson (JSON)
     TaskListScreen.kt    — список задач, добавление, удаление, кнопка «Выход»
     TaskDetailScreen.kt  — форма задачи (Ок / Задача выполнена / Отмена выполнения)
-app/build.gradle.kts     — AGP 8.7.3, Compose BOM, сериализация (версии из TOML)
-gradle/libs.versions.toml — ВСЕ версии (единственный источник правды)
+app/build.gradle.kts     — сборка; ВСЕ версии явными строками: AGP 9.1.0, compose-плагин 2.2.21,
+                           compileSdk/targetSdk 37, BOM 2026.09.00, material3 1.4.0, serialization 1.7.3
+gradle/libs.versions.toml — каталог версий: числа приведены к фактическим, но в сборке НЕ подключён
+                           (Gradle 9: alias(libs.plugins…) недоступен в plugins{}); справочник/задел
+gradle/wrapper/gradle-wrapper.properties — единственная строка версии Gradle: 9.3.1 (distributionUrl)
 Комментарии.md           — почему именно такие версии Gradle/AGP/Compose/KSP
-Комментарии.md           — (это он) + Handoff (этот файл) + README.md
+Handoff                  — (этот файл) + README.md
 .github/workflows/build.yml — GitHub Action: собирает app-debug.apk и app-release-unsigned.apk
 ```
+
+## Версии (фактические, проверены зелёным CI — НЕ расходиться с ними)
+| Компонент | Версия | Где задана |
+|---|---|---|
+| AGP | 9.1.0 | app/build.gradle.kts plugins{} + корневой build.gradle.kts (id() явной строкой) |
+| Gradle | 9.3.1 | gradle/wrapper/gradle-wrapper.properties (distributionUrl) |
+| compileSdk / targetSdk | 37 | app/build.gradle.kts android{} |
+| Kotlin | 2.2.21 | app/build.gradle.kts plugins{} (compose-плагин; версия на classpath AGP 9.1.0) |
+| Compose BOM | 2026.09.00 | app/build.gradle.kts dependencies{} platform() явной строкой |
+| material3 | 1.4.0 | app/build.gradle.kts dependencies{} явной строкой (BOM им не управляет) |
+| Serialization | 1.7.3 | app/build.gradle.kts dependencies{} явной строкой |
+| KSP | 2.0.21-1.0.27 (в TOML, НЕ apply, НЕ согласован с 2.2.21) | gradle/libs.versions.toml |
+
+Правила, которые держат проект собираемым (нарушать нельзя):
+- compileSdk НЕ понижать до 35: Compose BOM 2026.09 тянет библиотеки «requires compile against
+  version 37 or later» — сборка падает (проверено прогоном 48496864338, шаг Build APK: failure).
+- Шаг «Install Android platform 37» в build.yml НЕ возвращать: пакета platforms;android-37 в
+  SDK-канале образа раннера нет («Failed to find package»), а платформа android-37 физически лежит
+  в каталоге platforms образа — установка не нужна (проверено зелёным прогоном 48497731802).
+- Версия compose-compiler руками НЕ ставится: её приносит плагин
+  org.jetbrains.kotlin.plugin.compose 2.2.21 (обязателен при buildFeatures.compose=true).
+- KSP задекларирован, но не apply — в проекте нет генерации кода (это осознанно).
 
 ## Как собрать локально
 ```
 gradlew assembleDebug    # -> app/build/outputs/apk/debug/app-debug.apk
 ```
 Нужен Android SDK (ANDROID_HOME) и JDK 17. Если SDK нет — см. README (установка командной строкой).
+Локально сборка в этом окружении НЕ проверялась (нет JDK/ANDROID_HOME) — доказательство сборки:
+зелёный CI-прогон и скачанный оттуда валидный APK (см. Статус).
 
 ## Как собрать в GitHub Actions
 - Каждая запушенная ветка запускает `.github/workflows/build.yml`: делает checkout, ставит JDK 17 и
-  Android SDK (cmdline-tools), запускает `./gradlew assembleDebug assembleRelease` и кладёт APK в
-  артефакты (закладка «Artifacts» внизу страницы workflow).
+  Android SDK (cmdline-tools), принимает лицензии, запускает `./gradlew assembleDebug assembleRelease`
+  (chmod +x ./gradlew, --no-daemon) и кладёт APK в артефакты (закладка «Artifacts» внизу страницы
+  workflow, имя `apks-<sha>`, хранятся 90 дней).
 - Release-сборка без подписи (`app-release-unsigned.apk`) — для установки «на посмотреть» её нужно
   подписать (см. README, раздел «Подписать APK»).
 
 ## Статус
 - Код написан и снабжён комментариями для новичка.
-- Сборка локально НЕ проверялась (в окружении нет Android SDK) — проверить первым делом после
-  получения SDK: `gradlew assembleDebug`.
-- TODO при желании: добавить Room (KSP) для сравнения с JSON; подпись release-keystore; тесты.
+- Сборка проверена CI: run https://github.com/alexazver-jpg/TasksMenager/actions/runs/48497731802
+  (коммит 2c8919a, push на main) — status=completed conclusion=success, все шаги success, включая
+  «Build APK (assembleDebug + assembleRelease)» и «Upload APK artifacts».
+- Артефакт скачан и проверен в папке проекта: `apk-out/debug/app-debug.apk` 11 646 212 байт,
+  заголовок `PK\x03\x04` (валидный ZIP), 119 записей, 5 файлов .dex; рядом
+  `app-release-unsigned.apk` 8 360 939 байт. `apk-out/` и `apks-*.zip` — НЕ коммитить (в .gitignore
+  нет — добавить при желании).
+- Документация выровнена под фактические версии этим ходом (README, Комментарии.md, Handoff,
+  gradle/wrapper/README.md, gradle/libs.versions.toml) — ранние README заявляли AGP 8.7.3 /
+  Gradle 8.10.2 / compileSdk 35; это было неверно и ломало сборку.
+- TODO при желании: добавить Room (KSP) для сравнения с JSON — при подключении согласовать версию
+  KSP с фактическим Kotlin 2.2.21 (число в TOML сейчас от старой связки 2.0.21); подпись
+  release-keystore; тесты; добавить apk-out/ в .gitignore.
 
 ## Что помнить
-- Версия Compose compiler из BOM — руками НЕ ставить (см. Комментарии.md, раздел 3).
-- KSP задекларирован, но не apply — в проекте нет генерации кода (это осознанно).
+- Версии — явными строками в app/build.gradle.kts, НЕ в TOML (каталог не подключён; в Gradle 9
+  alias(libs.plugins…) в plugins{} недоступен). Числа в TOML приведены к фактическим для справки.
 - `git push` идёт с токеном в HTTPS-URL (см. .git/config, remote origin) — токен не светить в чат.
